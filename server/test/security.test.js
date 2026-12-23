@@ -31,3 +31,14 @@ describe("http hardening", () => {
     expect(res.body).toEqual({ error: "Not found" });
   });
 });
+
+describe("global rate limit", () => {
+  it("counts malformed bodies against the per-IP limit", async () => {
+    let last;
+    for (let i = 0; i < 305; i++) {
+      last = await api().post("/auth/login").set("Content-Type", "application/json").send("{bad");
+      if (last.status === 429) break;
+    }
+    expect(last.status).toBe(429);
+  });
+});

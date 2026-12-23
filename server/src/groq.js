@@ -1,3 +1,4 @@
+import { logger } from "./logger.js";
 import Groq from "groq-sdk";
 import { z } from "zod";
 import { config } from "./config.js";
@@ -44,7 +45,7 @@ export async function generateReply(messageText, articles = []) {
     });
     return completion.choices[0]?.message?.content || "";
   } catch (error) {
-    console.error("Groq error:", error?.status ?? "", error?.message ?? "unknown");
+    logger.error({ status: error?.status, err: error?.message }, "groq request failed");
     throw new Error("AI generation failed", { cause: error });
   }
 }
@@ -74,7 +75,7 @@ export async function triageMessage(messageText) {
     });
     return triageResult.parse(JSON.parse(completion.choices[0]?.message?.content || ""));
   } catch (error) {
-    console.error("Triage error:", error?.status ?? "", error?.message ?? "unknown");
+    logger.error({ status: error?.status, err: error?.message }, "triage request failed");
     throw new Error("AI generation failed", { cause: error });
   }
 }

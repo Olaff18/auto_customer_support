@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { config } from "./config.js";
+import { logger } from "./logger.js";
 
 const resend = new Resend(config.resendApiKey);
 
@@ -26,7 +27,7 @@ export async function deliverReply(message) {
     message.deliveryStatus = "sent";
     message.deliveryError = null;
   } catch (err) {
-    console.error(`Email delivery failed for message ${message.id}:`, err.message);
+    logger.error({ messageId: message.id, err: err.message }, "email delivery failed");
     message.deliveryStatus = "failed";
     message.deliveryError = String(err.message).slice(0, 500);
   }
