@@ -110,3 +110,27 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+
+.status.prio-urgent {
+  background: #ffd6d6;
+  color: #8a0000;
+}
+
+.status.prio-high {
+  background: #ffe8cc;
+  color: #8a4b00;
+}
+
+.status.prio-normal,
+.status.prio-low {
+  background: #eef2f7;
+  color: #345;
+}
+
+.kb-row {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  padding: 10px;
+  margin-bottom: 10px;
+}

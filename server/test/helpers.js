@@ -2,12 +2,16 @@ import request from "supertest";
 import app from "../src/app.js";
 import sequelize from "../src/db.js";
 import Message from "../src/models/Message.js";
+import AuditEvent from "../src/models/AuditEvent.js";
+import KbArticle from "../src/models/KbArticle.js";
 
-export { app, sequelize, Message };
+export { app, sequelize, Message, AuditEvent, KbArticle };
 export const api = () => request(app);
 
 export async function resetDb() {
-  await Message.destroy({ where: {}, truncate: true, restartIdentity: true });
+  for (const model of [Message, AuditEvent, KbArticle]) {
+    await model.destroy({ where: {}, truncate: true, restartIdentity: true });
+  }
 }
 
 export async function adminToken() {

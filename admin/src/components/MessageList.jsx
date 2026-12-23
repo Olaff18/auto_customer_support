@@ -1,4 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
+
+const CATEGORIES = ["billing", "shipping", "product", "account", "technical", "other"];
+const PRIORITIES = ["low", "normal", "high", "urgent"];
 
 const FILTERS = [
   ["", "All"],
@@ -20,12 +23,58 @@ export default function MessageList({
   error,
   onRetry,
   onLogout,
+  filters,
+  onFilters,
+  onOpenKb,
 }) {
+  const [draft, setDraft] = useState(filters.q);
   const pages = Math.max(1, Math.ceil(total / limit));
   return (
     <div className="sidebar">
       <h2>Inbox</h2>
       <button onClick={onLogout}>Log out</button>
+      <button onClick={onOpenKb} style={{ marginLeft: 8 }}>
+        Knowledge base
+      </button>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onFilters({ ...filters, q: draft.trim() });
+        }}
+        style={{ marginTop: 12 }}
+      >
+        <input
+          type="search"
+          aria-label="Search messages"
+          placeholder="Search email, message, reply"
+          value={draft}
+          maxLength={100}
+          onChange={(e) => setDraft(e.target.value)}
+          style={{ width: "100%", boxSizing: "border-box", padding: 6 }}
+        />
+      </form>
+      <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+        <select
+          aria-label="Category filter"
+          value={filters.category}
+          onChange={(e) => onFilters({ ...filters, category: e.target.value })}
+        >
+          <option value="">Any category</option>
+          {CATEGORIES.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Priority filter"
+          value={filters.priority}
+          onChange={(e) => onFilters({ ...filters, priority: e.target.value })}
+        >
+          <option value="">Any priority</option>
+          {PRIORITIES.map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </select>
+      </div>
       <div className="filters" style={{ marginTop: 16 }}>
         {FILTERS.map(([value, label]) => (
           <button
@@ -60,6 +109,16 @@ export default function MessageList({
           </p>
           <p className="preview">{m.text.length > 40 ? `${m.text.slice(0, 40)}...` : m.text}</p>
           <span className={`status ${m.status}`}>{m.status}</span>
+          {m.priority && (
+            <span className={`status prio-${m.priority}`} style={{ marginLeft: 6 }}>
+              {m.priority}
+            </span>
+          )}
+          {m.category && (
+            <span className="status" style={{ marginLeft: 6, background: "#eef" }}>
+              {m.category}
+            </span>
+          )}
           {m.deliveryStatus === "failed" && (
             <span className="status failed" style={{ marginLeft: 6 }}>
               email failed

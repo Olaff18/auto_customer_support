@@ -1,10 +1,21 @@
 import express from "express";
+import { Op } from "sequelize";
 import { rateLimit } from "express-rate-limit";
 import Message from "../models/Message.js";
-import { generateReply } from "../groq.js";
+import { generateReply, triageMessage } from "../groq.js";
+import { searchKb } from "../kb.js";
+import { audit } from "../audit.js";
+import AuditEvent from "../models/AuditEvent.js";
 import { deliverReply } from "../mailer.js";
 import { requireAuth } from "../middleware/auth.js";
-import { validate, idParam, newMessageBody, replyBody, listQuery } from "../middleware/validate.js";
+import {
+  validate,
+  idParam,
+  newMessageBody,
+  replyBody,
+  listQuery,
+  triageBody,
+} from "../middleware/validate.js";
 
 const router = express.Router();
 
@@ -33,9 +44,20 @@ router.post("/", publicLimiter, validate({ body: newMessageBody }), async (req, 
 router.use(requireAuth);
 
 router.get("/", validate({ query: listQuery }), async (req, res) => {
-  const { status, page, limit } = req.query;
+  const { status, category, priority, q, page, limit } = req.query;
+  const where = {};
+  if (status) where.status = status;
+  if (category) where.category = category;
+  if (priority) where.priority = priority;
+  if (q) {
+    // Escape LIKE wildcards so the search term is always treated literally.
+    const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+    where[Op.or] = ["customerEmail", "text", "reply"].map((f) => ({
+      [f]: { [Op.iLike]: pattern },
+    }));
+  }
   const { rows, count } = await Message.findAndCountAll({
-    where: status ? { status } : {},
+    where,
     order: [["createdAt", "DESC"]],
     limit,
     offset: (page - 1) * limit,
@@ -60,9 +82,11 @@ router.post("/:id/reply", validate({ params: idParam, body: replyBody }), async 
   message.reply = req.body.reply;
   message.status = "resolved";
   message.repliedAt = new Date();
+  message.repliedBy = req.user.sub;
   message.deliveryStatus = "pending";
   message.deliveryError = null;
   await message.save();
+  await audit(req, "reply", message.id);
   // The reply stays saved even if email delivery fails; the UI shows deliveryStatus.
   res.json(await deliverReply(message));
 });
@@ -73,14 +97,50 @@ router.post("/:id/resend", validate({ params: idParam }), async (req, res) => {
   if (!message.reply || message.deliveryStatus !== "failed") {
     return res.status(409).json({ error: "Only a failed delivery can be resent" });
   }
+  await audit(req, "resend", message.id);
   res.json(await deliverReply(message));
 });
 
 router.post("/:id/ai-reply", aiLimiter, validate({ params: idParam }), async (req, res) => {
   const message = await Message.findByPk(req.params.id);
   if (!message) return res.status(404).json({ error: "Message not found" });
-  const reply = await generateReply(message.text);
-  res.json({ reply });
+  const articles = await searchKb(message.text);
+  const reply = await generateReply(message.text, articles);
+  await audit(req, "ai_reply", message.id, { sources: articles.map((a) => a.id) });
+  res.json({ reply, sources: articles.map(({ id, title }) => ({ id, title })) });
+});
+
+// AI suggests category + priority; a human can override with PATCH.
+router.post("/:id/triage", aiLimiter, validate({ params: idParam }), async (req, res) => {
+  const message = await Message.findByPk(req.params.id);
+  if (!message) return res.status(404).json({ error: "Message not found" });
+  const { category, priority } = await triageMessage(message.text);
+  Object.assign(message, { category, priority, triagedAt: new Date() });
+  await message.save();
+  await audit(req, "triage", message.id, { category, priority });
+  res.json(message);
+});
+
+router.patch("/:id", validate({ params: idParam, body: triageBody }), async (req, res) => {
+  const message = await Message.findByPk(req.params.id);
+  if (!message) return res.status(404).json({ error: "Message not found" });
+  const { category, priority } = req.body;
+  if (category) message.category = category;
+  if (priority) message.priority = priority;
+  await message.save();
+  await audit(req, "update", message.id, { category, priority });
+  res.json(message);
+});
+
+router.get("/:id/audit", validate({ params: idParam }), async (req, res) => {
+  const events = await AuditEvent.findAll({
+    where: { messageId: req.params.id },
+    order: [
+      ["createdAt", "ASC"],
+      ["id", "ASC"],
+    ],
+  });
+  res.json({ data: events });
 });
 
 export default router;

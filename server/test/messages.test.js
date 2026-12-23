@@ -134,8 +134,8 @@ describe("POST /messages/:id/ai-reply", () => {
       .post(`/messages/${m.id}/ai-reply`)
       .set(await authed());
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ reply: "Draft answer" });
-    expect(generateReply).toHaveBeenCalledWith("Where is my order?");
+    expect(res.body).toEqual({ reply: "Draft answer", sources: [] });
+    expect(generateReply).toHaveBeenCalledWith("Where is my order?", []);
     expect((await Message.findByPk(m.id)).reply).toBeNull();
   });
 

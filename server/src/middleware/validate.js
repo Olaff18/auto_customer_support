@@ -16,10 +16,37 @@ export const replyBody = z.object({
   reply: z.string().trim().min(1).max(5000),
 });
 
+export const CATEGORIES = ["billing", "shipping", "product", "account", "technical", "other"];
+export const PRIORITIES = ["low", "normal", "high", "urgent"];
+
 export const listQuery = z.object({
   status: z.enum(["unresolved", "resolved"]).optional(),
+  category: z.enum(CATEGORIES).optional(),
+  priority: z.enum(PRIORITIES).optional(),
+  q: z.string().trim().min(1).max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export const triageBody = z
+  .object({ category: z.enum(CATEGORIES).optional(), priority: z.enum(PRIORITIES).optional() })
+  .refine((b) => b.category || b.priority, { message: "Provide category and/or priority" });
+
+export const kbBody = z.object({
+  title: z.string().trim().min(1).max(200),
+  body: z.string().trim().min(1).max(10000),
+});
+
+export const kbQuery = z.object({
+  q: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export const auditQuery = z.object({
+  messageId: z.coerce.number().int().positive().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
 // validate({ body, params, query }) -> replaces req.* with parsed values, 400 on failure.
