@@ -176,9 +176,14 @@ All `/messages` routes except `POST /messages` require `Authorization: Bearer <t
 |---|---|---|
 | `POST /auth/login` | no | Body `{username, password}` → `{token}` (valid 8h) |
 | `POST /messages` | no | Customer submits `{customerEmail, text}` → `201 {id, status}` |
-| `GET /messages?status=&page=&limit=` | yes | `{data, page, limit, total}`, newest first (`status`: `unresolved` or `resolved`; `limit` max 100) |
+| `GET /messages?q=&status=&category=&priority=&page=&limit=` | yes | `{data, page, limit, total}`, newest first. `q` searches email, message and reply (case-insensitive, literal); `limit` max 100 |
 | `GET /messages/:id` | yes | One message, or 404 |
-| `POST /messages/:id/ai-reply` | yes | `{reply}`: an AI draft, not saved or sent |
+| `POST /messages/:id/ai-reply` | yes | `{reply, sources}`: an AI draft grounded in matching knowledge base articles (`sources` lists them); not saved or sent |
+| `POST /messages/:id/triage` | yes | AI suggests `category` and `priority`, saves them, returns the message |
+| `PATCH /messages/:id` | yes | Human override: `{category?, priority?}` |
+| `GET /messages/:id/audit` | yes | Audit events for one message, oldest first |
+| `GET /audit?messageId=&page=&limit=` | yes | Full audit trail, newest first (who replied, resent, requested AI drafts, changed the KB) |
+| `GET/POST /kb`, `GET/PUT/DELETE /kb/:id` | yes | Knowledge base articles `{title, body}`; `GET /kb?q=` is full-text search |
 | `POST /messages/:id/reply` | yes | Body `{reply}`: saves it, marks the message resolved and emails the customer. Returns the message with `deliveryStatus` (`sent` or `failed`). 409 if already replied |
 | `POST /messages/:id/resend` | yes | Retries email delivery when `deliveryStatus` is `failed` (otherwise 409) |
 
@@ -244,3 +249,13 @@ docker compose up --build       # Postgres + API (migrates on start) + admin on 
 
 The admin bundle bakes in the API URL (`PUBLIC_API_URL`, default http://localhost:4000).
 For a real deployment set `PUBLIC_API_URL` and `ADMIN_ORIGIN` to your public URLs and use a TLS database.
+
+## Search, triage and knowledge base
+
+- **Categories:** billing, shipping, product, account, technical, other. **Priorities:** low, normal, high, urgent.
+  Triage is never automatic (the public endpoint can't spend AI credits); an admin clicks "AI suggest" or sets them by hand.
+- **Knowledge base:** add short policy articles in the admin UI. AI drafts are given the best-matching articles and told to
+  state policies only if an article says so. Matching is Postgres full-text (English stemming, OR of the message's words),
+  so it is lexical: a loosely related article can be included. Drafts are still reviewed by a human before sending.
+- **Audit log:** every reply, resend, AI draft, triage/override and KB change is recorded with the admin username.
+  Run `npm run migrate` to create the new tables.

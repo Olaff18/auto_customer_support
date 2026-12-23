@@ -4,6 +4,7 @@ import client, { setToken } from "./api/client";
 import Login from "./components/Login";
 import MessageList from "./components/MessageList";
 import ReplyPanel from "./components/ReplyPanel";
+import KbPanel from "./components/KbPanel";
 
 const LIMIT = 25;
 
@@ -13,6 +14,8 @@ function App() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
+  const [filters, setFilters] = useState({ q: "", category: "", priority: "" });
+  const [view, setView] = useState("inbox");
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -29,7 +32,14 @@ function App() {
     setError("");
     try {
       const res = await client.get("/messages", {
-        params: { page, limit: LIMIT, ...(status && { status }) },
+        params: {
+          page,
+          limit: LIMIT,
+          ...(status && { status }),
+          ...(filters.q && { q: filters.q }),
+          ...(filters.category && { category: filters.category }),
+          ...(filters.priority && { priority: filters.priority }),
+        },
       });
       setMessages(res.data.data);
       setTotal(res.data.total);
@@ -39,7 +49,7 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, [page, status, logout]);
+  }, [page, status, filters, logout]);
 
   // Fetch-on-change: load() sets its loading flag first by design (no data library in this app).
   useEffect(() => {
@@ -53,6 +63,12 @@ function App() {
     setSelected(null);
   };
 
+  const changeFilters = (next) => {
+    setFilters(next);
+    setPage(1);
+    setSelected(null);
+  };
+
   // A reply changes one message; update it in place and keep it selected.
   const onUpdated = (updated) => {
     setSelected(updated);
@@ -61,6 +77,10 @@ function App() {
   };
 
   if (!authed) return <Login onLogin={() => setAuthed(true)} />;
+
+  if (view === "kb") {
+    return <KbPanel onBack={() => setView("inbox")} onUnauthorized={logout} />;
+  }
 
   return (
     <div className="app-container">
@@ -78,6 +98,9 @@ function App() {
         error={error}
         onRetry={load}
         onLogout={logout}
+        filters={filters}
+        onFilters={changeFilters}
+        onOpenKb={() => setView("kb")}
       />
       <ReplyPanel
         key={selected?.id}

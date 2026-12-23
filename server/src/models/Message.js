@@ -26,6 +26,13 @@ const Message = sequelize.define(
     repliedAt: { type: DataTypes.DATE, allowNull: true },
     deliveryStatus: { type: DataTypes.ENUM("pending", "sent", "failed"), allowNull: true },
     deliveryError: { type: DataTypes.TEXT, allowNull: true },
+    repliedBy: { type: DataTypes.STRING, allowNull: true },
+    category: {
+      type: DataTypes.ENUM("billing", "shipping", "product", "account", "technical", "other"),
+      allowNull: true,
+    },
+    priority: { type: DataTypes.ENUM("low", "normal", "high", "urgent"), allowNull: true },
+    triagedAt: { type: DataTypes.DATE, allowNull: true },
   },
   {
     indexes: [
