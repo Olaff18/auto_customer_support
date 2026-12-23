@@ -27,6 +27,16 @@ function App() {
     setSelected(null);
   }, []);
 
+  // Explicit sign-out also revokes the token on the server; failures must not block signing out.
+  const signOut = useCallback(async () => {
+    try {
+      await client.post("/auth/logout");
+    } catch {
+      /* token expires on its own */
+    }
+    logout();
+  }, [logout]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -97,7 +107,7 @@ function App() {
         loading={loading}
         error={error}
         onRetry={load}
-        onLogout={logout}
+        onLogout={signOut}
         filters={filters}
         onFilters={changeFilters}
         onOpenKb={() => setView("kb")}

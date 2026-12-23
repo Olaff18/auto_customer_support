@@ -1,7 +1,10 @@
-import { describe, it, expect, afterAll } from "vitest";
+import { describe, it, expect, afterAll, beforeEach } from "vitest";
+import jwt from "jsonwebtoken";
 import { api, authed, sequelize } from "./helpers.js";
+import { resetLockouts } from "../src/routes/auth.js";
 
 afterAll(() => sequelize.close());
+beforeEach(() => resetLockouts());
 
 describe("auth", () => {
   it("rejects anonymous and garbage tokens on every protected route", async () => {
@@ -37,5 +40,43 @@ describe("auth", () => {
 
   it("login validates its body", async () => {
     expect((await api().post("/auth/login").send({})).status).toBe(400);
+  });
+});
+
+describe("logout and token lifetime", () => {
+  it("revokes the token on logout", async () => {
+    const headers = await authed();
+    expect((await api().get("/messages").set(headers)).status).toBe(200);
+    expect((await api().post("/auth/logout").set(headers)).status).toBe(204);
+    expect((await api().get("/messages").set(headers)).status).toBe(401);
+  });
+
+  it("logout needs a valid token", async () => {
+    expect((await api().post("/auth/logout")).status).toBe(401);
+  });
+
+  it("issues one-hour tokens with a unique id", async () => {
+    const a = jwt.decode((await authed()).Authorization.slice(7));
+    const b = jwt.decode((await authed()).Authorization.slice(7));
+    expect(a.exp - a.iat).toBe(3600);
+    expect(a.jti).toBeTruthy();
+    expect(a.jti).not.toBe(b.jti);
+  });
+
+  it("rejects old-style tokens without an id", async () => {
+    const old = jwt.sign({ sub: "admin", role: "admin" }, "x".repeat(40), { expiresIn: "1h" });
+    expect((await api().get("/messages").set("Authorization", `Bearer ${old}`)).status).toBe(401);
+  });
+});
+
+describe("login lockout", () => {
+  it("locks after repeated failures, even for the right password, then recovers", async () => {
+    const attempt = (password) => api().post("/auth/login").send({ username: "admin", password });
+    for (let i = 0; i < 5; i++) expect((await attempt("wrong")).status).toBe(401);
+    const locked = await attempt("correct-horse");
+    expect(locked.status).toBe(429);
+    expect(Number(locked.headers["retry-after"])).toBeGreaterThan(0);
+    resetLockouts();
+    expect((await attempt("correct-horse")).status).toBe(200);
   });
 });

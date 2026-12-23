@@ -17,3 +17,4 @@ process.env.ADMIN_PASSWORD = "correct-horse";
 process.env.ADMIN_ORIGIN = "http://localhost:3000";
 process.env.RESEND_API_KEY = "re_test";
 process.env.MAIL_FROM = "Support <support@example.com>";
+process.env.LOGIN_RATE_LIMIT = "1000"; // the lockout test makes many logins from one IP
