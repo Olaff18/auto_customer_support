@@ -18,14 +18,19 @@ function App() {
   const [error, setError] = useState("");
 
   const logout = useCallback(() => {
-    setToken(null); setAuthed(false); setMessages([]); setSelected(null);
+    setToken(null);
+    setAuthed(false);
+    setMessages([]);
+    setSelected(null);
   }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const res = await client.get("/messages", { params: { page, limit: LIMIT, ...(status && { status }) } });
+      const res = await client.get("/messages", {
+        params: { page, limit: LIMIT, ...(status && { status }) },
+      });
       setMessages(res.data.data);
       setTotal(res.data.total);
     } catch (err) {
@@ -36,9 +41,17 @@ function App() {
     }
   }, [page, status, logout]);
 
-  useEffect(() => { if (authed) load(); }, [authed, load]);
+  // Fetch-on-change: load() sets its loading flag first by design (no data library in this app).
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (authed) load();
+  }, [authed, load]);
 
-  const changeStatus = (s) => { setStatus(s); setPage(1); setSelected(null); };
+  const changeStatus = (s) => {
+    setStatus(s);
+    setPage(1);
+    setSelected(null);
+  };
 
   // A reply changes one message; update it in place and keep it selected.
   const onUpdated = (updated) => {
@@ -52,12 +65,26 @@ function App() {
   return (
     <div className="app-container">
       <MessageList
-        messages={messages} selectedId={selected?.id} onSelect={setSelected}
-        status={status} onStatus={changeStatus}
-        page={page} limit={LIMIT} total={total} onPage={setPage}
-        loading={loading} error={error} onRetry={load} onLogout={logout}
+        messages={messages}
+        selectedId={selected?.id}
+        onSelect={setSelected}
+        status={status}
+        onStatus={changeStatus}
+        page={page}
+        limit={LIMIT}
+        total={total}
+        onPage={setPage}
+        loading={loading}
+        error={error}
+        onRetry={load}
+        onLogout={logout}
       />
-      <ReplyPanel message={selected} onUpdated={onUpdated} onUnauthorized={logout} />
+      <ReplyPanel
+        key={selected?.id}
+        message={selected}
+        onUpdated={onUpdated}
+        onUnauthorized={logout}
+      />
     </div>
   );
 }

@@ -9,7 +9,12 @@ const SUBJECT = "Re: your support request";
 // Exported as an object so tests can replace `mailer.send`.
 export const mailer = {
   async send({ to, text }) {
-    const { error } = await resend.emails.send({ from: config.mailFrom, to, subject: SUBJECT, text });
+    const { error } = await resend.emails.send({
+      from: config.mailFrom,
+      to,
+      subject: SUBJECT,
+      text,
+    });
     if (error) throw new Error(error.message || "Email provider rejected the message");
   },
 };

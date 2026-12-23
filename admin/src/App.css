@@ -76,10 +76,37 @@ button:hover {
   background: #005fcc;
 }
 
-.status.failed { background: #fff3cd; color: #8a6100; }
-.status.sent { background: #e8ffe8; color: #0a7300; }
-.banner { padding: 10px 12px; border-radius: 5px; margin: 10px 0; background: #ffefef; color: #c30000; }
-.filters button { margin: 0 6px 6px 0; padding: 4px 10px; background: #ccc; color: #222; }
-.filters button.active { background: #007bff; color: white; }
-.pager { display: flex; align-items: center; gap: 8px; }
-button:disabled { opacity: 0.5; cursor: default; }
+.status.failed {
+  background: #fff3cd;
+  color: #8a6100;
+}
+.status.sent {
+  background: #e8ffe8;
+  color: #0a7300;
+}
+.banner {
+  padding: 10px 12px;
+  border-radius: 5px;
+  margin: 10px 0;
+  background: #ffefef;
+  color: #c30000;
+}
+.filters button {
+  margin: 0 6px 6px 0;
+  padding: 4px 10px;
+  background: #ccc;
+  color: #222;
+}
+.filters button.active {
+  background: #007bff;
+  color: white;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

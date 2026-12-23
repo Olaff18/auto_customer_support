@@ -25,8 +25,10 @@ app.use((err, req, res, next) => {
   if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Malformed JSON" });
   if (err.type === "entity.too.large") return res.status(413).json({ error: "Payload too large" });
   console.error(`${req.method} ${req.path}:`, err.message);
-  res.status(err.message === "AI generation failed" ? 502 : 500)
-    .json({ error: err.message === "AI generation failed" ? "AI service unavailable" : "Internal server error" });
+  res.status(err.message === "AI generation failed" ? 502 : 500).json({
+    error:
+      err.message === "AI generation failed" ? "AI service unavailable" : "Internal server error",
+  });
 });
 
 export default app;

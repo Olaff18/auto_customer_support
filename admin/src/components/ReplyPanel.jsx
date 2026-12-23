@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import client from "../api/client";
 
 export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
@@ -6,9 +6,12 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => { setReply(""); setError(""); setBusy(""); }, [message?.id]);
-
-  if (!message) return <div className="content"><p>Select a message from the left.</p></div>;
+  if (!message)
+    return (
+      <div className="content">
+        <p>Select a message from the left.</p>
+      </div>
+    );
 
   const resolved = message.status === "resolved";
 
@@ -25,31 +28,52 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
     }
   };
 
-  const generate = () => run("ai", async () => {
-    const res = await client.post(`/messages/${message.id}/ai-reply`);
-    setReply(res.data.reply);
-  }, "Failed to generate AI reply.");
+  const generate = () =>
+    run(
+      "ai",
+      async () => {
+        const res = await client.post(`/messages/${message.id}/ai-reply`);
+        setReply(res.data.reply);
+      },
+      "Failed to generate AI reply.",
+    );
 
-  const send = () => run("send", async () => {
-    const res = await client.post(`/messages/${message.id}/reply`, { reply });
-    setReply("");
-    onUpdated(res.data);
-  }, "Failed to send reply.");
+  const send = () =>
+    run(
+      "send",
+      async () => {
+        const res = await client.post(`/messages/${message.id}/reply`, { reply });
+        setReply("");
+        onUpdated(res.data);
+      },
+      "Failed to send reply.",
+    );
 
-  const resend = () => run("resend", async () => {
-    const res = await client.post(`/messages/${message.id}/resend`);
-    onUpdated(res.data);
-  }, "Failed to resend email.");
+  const resend = () =>
+    run(
+      "resend",
+      async () => {
+        const res = await client.post(`/messages/${message.id}/resend`);
+        onUpdated(res.data);
+      },
+      "Failed to resend email.",
+    );
 
   return (
     <div className="content">
       <h2>Message from {message.customerEmail}</h2>
       <p className="full-message">{message.text}</p>
-      {error && <div className="banner" role="alert">{error}</div>}
+      {error && (
+        <div className="banner" role="alert">
+          {error}
+        </div>
+      )}
 
       {resolved ? (
         <>
-          <h3>Reply sent {message.repliedAt && `(${new Date(message.repliedAt).toLocaleString()})`}</h3>
+          <h3>
+            Reply sent {message.repliedAt && `(${new Date(message.repliedAt).toLocaleString()})`}
+          </h3>
           <p className="full-message">{message.reply}</p>
           <span className={`status ${message.deliveryStatus === "sent" ? "sent" : "failed"}`}>
             email {message.deliveryStatus || "not sent"}
@@ -57,15 +81,25 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
           {message.deliveryStatus === "failed" && (
             <>
               {message.deliveryError && <p className="preview">{message.deliveryError}</p>}
-              <button onClick={resend} disabled={!!busy}>{busy === "resend" ? "Resending..." : "Retry email"}</button>
+              <button onClick={resend} disabled={!!busy}>
+                {busy === "resend" ? "Resending..." : "Retry email"}
+              </button>
             </>
           )}
         </>
       ) : (
         <>
           <h3>Your Reply:</h3>
-          <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Write your response..." />
-          <button onClick={generate} disabled={!!busy} style={{ background: "#28a745", marginRight: 10 }}>
+          <textarea
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            placeholder="Write your response..."
+          />
+          <button
+            onClick={generate}
+            disabled={!!busy}
+            style={{ background: "#28a745", marginRight: 10 }}
+          >
             {busy === "ai" ? "Generating..." : "Generate AI Reply"}
           </button>
           <button onClick={send} disabled={!!busy || !reply.trim()}>

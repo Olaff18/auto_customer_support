@@ -4,17 +4,23 @@ import Message from "../models/Message.js";
 import { generateReply } from "../groq.js";
 import { deliverReply } from "../mailer.js";
 import { requireAuth } from "../middleware/auth.js";
-import {
-  validate, idParam, newMessageBody, replyBody, listQuery,
-} from "../middleware/validate.js";
+import { validate, idParam, newMessageBody, replyBody, listQuery } from "../middleware/validate.js";
 
 const router = express.Router();
 
 const limiterOpts = { standardHeaders: "draft-8", legacyHeaders: false };
-const publicLimiter = rateLimit({ ...limiterOpts, windowMs: 60 * 1000, limit: 5,
-  message: { error: "Too many messages, slow down" } });
-const aiLimiter = rateLimit({ ...limiterOpts, windowMs: 60 * 1000, limit: 10,
-  message: { error: "Too many AI requests, slow down" } });
+const publicLimiter = rateLimit({
+  ...limiterOpts,
+  windowMs: 60 * 1000,
+  limit: 5,
+  message: { error: "Too many messages, slow down" },
+});
+const aiLimiter = rateLimit({
+  ...limiterOpts,
+  windowMs: 60 * 1000,
+  limit: 10,
+  message: { error: "Too many AI requests, slow down" },
+});
 
 // PUBLIC: customer submits a message
 router.post("/", publicLimiter, validate({ body: newMessageBody }), async (req, res) => {
@@ -47,7 +53,9 @@ router.post("/:id/reply", validate({ params: idParam, body: replyBody }), async 
   const message = await Message.findByPk(req.params.id);
   if (!message) return res.status(404).json({ error: "Message not found" });
   if (message.status === "resolved") {
-    return res.status(409).json({ error: "Message already replied to; use /resend to retry delivery" });
+    return res
+      .status(409)
+      .json({ error: "Message already replied to; use /resend to retry delivery" });
   }
   message.reply = req.body.reply;
   message.status = "resolved";
