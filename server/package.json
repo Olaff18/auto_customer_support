@@ -3,20 +3,30 @@
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.6",
     "groq-sdk": "^0.37.0",
-    "openai": "^6.10.0",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
     "pg": "^8.16.3",
     "pg-hstore": "^2.3.4",
-    "sequelize": "^6.37.7"
+    "resend": "^6.51.0",
+    "sequelize": "^6.37.7",
+    "umzug": "^3.8.3",
+    "zod": "^4.6.7"
   },
   "name": "server",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node src/migrate.js up",
+    "migrate:down": "node src/migrate.js down",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": ""
+  "description": "",
+  "type": "module"
 }

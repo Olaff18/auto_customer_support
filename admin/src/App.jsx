@@ -1,96 +1,65 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import "./App.css";
+import client, { setToken } from "./api/client";
+import Login from "./components/Login";
+import MessageList from "./components/MessageList";
+import ReplyPanel from "./components/ReplyPanel";
+
+const LIMIT = 25;
 
 function App() {
+  const [authed, setAuthed] = useState(!!sessionStorage.getItem("token"));
   const [messages, setMessages] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("");
   const [selected, setSelected] = useState(null);
-  const [reply, setReply] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // fetch messages from backend
-  useEffect(() => {
-    fetch("http://localhost:4000/messages")
-      .then((res) => res.json())
-      .then((data) => setMessages(data));
+  const logout = useCallback(() => {
+    setToken(null); setAuthed(false); setMessages([]); setSelected(null);
   }, []);
 
-  const sendReply = async () => {
-    await fetch(`http://localhost:4000/messages/${selected.id}/reply`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reply }),
-    });
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await client.get("/messages", { params: { page, limit: LIMIT, ...(status && { status }) } });
+      setMessages(res.data.data);
+      setTotal(res.data.total);
+    } catch (err) {
+      if (err.response?.status === 401) logout();
+      else setError("Failed to load messages.");
+    } finally {
+      setLoading(false);
+    }
+  }, [page, status, logout]);
 
-    alert("Reply sent!");
-    setReply("");
-    setSelected(null);
+  useEffect(() => { if (authed) load(); }, [authed, load]);
+
+  const changeStatus = (s) => { setStatus(s); setPage(1); setSelected(null); };
+
+  // A reply changes one message; update it in place and keep it selected.
+  const onUpdated = (updated) => {
+    setSelected(updated);
+    setMessages((list) => list.map((m) => (m.id === updated.id ? updated : m)));
+    load();
   };
 
-const generateAIReply = async () => {
-  if (!selected) return;
-
-  try {
-    const res = await fetch(`http://localhost:4000/messages/${selected.id}/ai-reply`, {
-      method: "POST",
-    });
-    const data = await res.json();
-    setReply(data.reply);
-  } catch (err) {
-    console.error(err);
-    alert("Failed to generate AI reply.");
-  }
-};
+  if (!authed) return <Login onLogin={() => setAuthed(true)} />;
 
   return (
     <div className="app-container">
-      <div className="sidebar">
-        <h2>Inbox</h2>
-
-        {messages.map((m) => (
-          <div
-            key={m.id}
-            className={`message-item ${
-              selected?.id === m.id ? "active" : ""
-            }`}
-            onClick={() => setSelected(m)}
-          >
-            <p><strong>{m.customerEmail}</strong></p>
-            <p className="preview">{m.text.slice(0, 40)}...</p>
-            <span className={`status ${m.status}`}>
-              {m.status}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <div className="content">
-        {selected ? (
-          <>
-            <h2>Message from {selected.customerEmail}</h2>
-            <p className="full-message">{selected.text}</p>
-
-            <h3>Your Reply:</h3>
-            <textarea
-              value={reply}
-              onChange={(e) => setReply(e.target.value)}
-              placeholder="Write your response..."
-            />
-            <button
-              onClick={generateAIReply}
-              style={{ background: "#28a745", marginRight: "10px" }}
-            >
-              Generate AI Reply
-            </button>
-            <button onClick={sendReply}>Send Reply</button>
-          </>
-        ) : (
-          <p>Select a message from the left.</p>
-        )}
-      </div>
+      <MessageList
+        messages={messages} selectedId={selected?.id} onSelect={setSelected}
+        status={status} onStatus={changeStatus}
+        page={page} limit={LIMIT} total={total} onPage={setPage}
+        loading={loading} error={error} onRetry={load} onLogout={logout}
+      />
+      <ReplyPanel message={selected} onUpdated={onUpdated} onUnauthorized={logout} />
     </div>
   );
 }
 
 export default App;
-
-// cd admin
-// npm start
