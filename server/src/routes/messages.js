@@ -1,6 +1,7 @@
 import express from "express";
 import { Op } from "sequelize";
 import { rateLimit } from "express-rate-limit";
+import sequelize from "../db.js";
 import Message from "../models/Message.js";
 import { generateReply, triageMessage } from "../groq.js";
 import { searchKb } from "../kb.js";
@@ -71,34 +72,52 @@ router.get("/:id", validate({ params: idParam }), async (req, res) => {
   res.json(message);
 });
 
+// The row is locked for the check-and-update, so two admins replying at once cannot both win.
 router.post("/:id/reply", validate({ params: idParam, body: replyBody }), async (req, res) => {
-  const message = await Message.findByPk(req.params.id);
-  if (!message) return res.status(404).json({ error: "Message not found" });
-  if (message.status === "resolved") {
-    return res
-      .status(409)
-      .json({ error: "Message already replied to; use /resend to retry delivery" });
-  }
-  message.reply = req.body.reply;
-  message.status = "resolved";
-  message.repliedAt = new Date();
-  message.repliedBy = req.user.sub;
-  message.deliveryStatus = "pending";
-  message.deliveryError = null;
-  await message.save();
-  await audit(req, "reply", message.id);
+  const result = await sequelize.transaction(async (transaction) => {
+    const message = await Message.findByPk(req.params.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!message) return { status: 404, error: "Message not found" };
+    if (message.status === "resolved") {
+      return { status: 409, error: "Message already replied to; use /resend to retry delivery" };
+    }
+    Object.assign(message, {
+      reply: req.body.reply,
+      status: "resolved",
+      repliedAt: new Date(),
+      repliedBy: req.user.sub,
+      deliveryStatus: "pending",
+      deliveryError: null,
+    });
+    await message.save({ transaction });
+    return { message };
+  });
+  if (!result.message) return res.status(result.status).json({ error: result.error });
+  await audit(req, "reply", result.message.id);
   // The reply stays saved even if email delivery fails; the UI shows deliveryStatus.
-  res.json(await deliverReply(message));
+  res.json(await deliverReply(result.message));
 });
 
 router.post("/:id/resend", validate({ params: idParam }), async (req, res) => {
-  const message = await Message.findByPk(req.params.id);
-  if (!message) return res.status(404).json({ error: "Message not found" });
-  if (!message.reply || message.deliveryStatus !== "failed") {
-    return res.status(409).json({ error: "Only a failed delivery can be resent" });
-  }
-  await audit(req, "resend", message.id);
-  res.json(await deliverReply(message));
+  const result = await sequelize.transaction(async (transaction) => {
+    const message = await Message.findByPk(req.params.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!message) return { status: 404, error: "Message not found" };
+    if (!message.reply || message.deliveryStatus !== "failed") {
+      return { status: 409, error: "Only a failed delivery can be resent" };
+    }
+    // Claim the retry so a concurrent resend sees "pending" and gets 409.
+    message.deliveryStatus = "pending";
+    await message.save({ transaction });
+    return { message };
+  });
+  if (!result.message) return res.status(result.status).json({ error: result.error });
+  await audit(req, "resend", result.message.id);
+  res.json(await deliverReply(result.message));
 });
 
 router.post("/:id/ai-reply", aiLimiter, validate({ params: idParam }), async (req, res) => {
