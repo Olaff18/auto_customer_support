@@ -16,6 +16,8 @@ import {
   replyBody,
   listQuery,
   triageBody,
+  exportQuery,
+  statusTokenParam,
 } from "../middleware/validate.js";
 
 const router = express.Router();
@@ -34,22 +36,49 @@ const aiLimiter = rateLimit({
   message: { error: "Too many AI requests, slow down" },
 });
 
+const statusLimiter = rateLimit({
+  ...limiterOpts,
+  windowMs: 60 * 1000,
+  limit: 30,
+  message: { error: "Too many requests, slow down" },
+});
+
 // PUBLIC: customer submits a message
 router.post("/", publicLimiter, validate({ body: newMessageBody }), async (req, res) => {
   const { customerEmail, text } = req.body;
   const msg = await Message.create({ customerEmail, text });
-  res.status(201).json({ id: msg.id, status: msg.status });
+  res.status(201).json({ id: msg.id, status: msg.status, statusToken: msg.publicToken });
 });
+
+// PUBLIC: the customer checks their request with the token they got on submit. Exposes nothing else.
+router.get(
+  "/status/:token",
+  statusLimiter,
+  validate({ params: statusTokenParam }),
+  async (req, res) => {
+    const message = await Message.findOne({ where: { publicToken: req.params.token } });
+    if (!message) return res.status(404).json({ error: "Not found" });
+    const resolved = message.status === "resolved";
+    res.json({
+      status: message.status,
+      createdAt: message.createdAt,
+      repliedAt: resolved ? message.repliedAt : null,
+      reply: resolved ? message.reply : null,
+    });
+  },
+);
 
 // Everything below requires an admin token
 router.use(requireAuth);
 
-router.get("/", validate({ query: listQuery }), async (req, res) => {
-  const { status, category, priority, q, page, limit } = req.query;
+// Shared by the list and the CSV export.
+function buildWhere({ status, category, priority, q, assignedTo, unassigned }) {
   const where = {};
   if (status) where.status = status;
   if (category) where.category = category;
   if (priority) where.priority = priority;
+  if (assignedTo) where.assignedTo = assignedTo;
+  if (unassigned) where.assignedTo = null;
   if (q) {
     // Escape LIKE wildcards so the search term is always treated literally.
     const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
@@ -57,13 +86,56 @@ router.get("/", validate({ query: listQuery }), async (req, res) => {
       [f]: { [Op.iLike]: pattern },
     }));
   }
+  return where;
+}
+
+router.get("/", validate({ query: listQuery }), async (req, res) => {
+  const { page, limit } = req.query;
   const { rows, count } = await Message.findAndCountAll({
-    where,
+    where: buildWhere(req.query),
     order: [["createdAt", "DESC"]],
     limit,
     offset: (page - 1) * limit,
   });
   res.json({ data: rows, page, limit, total: count });
+});
+
+// Spreadsheet apps run text starting with = + - @ as a formula; prefix those with a quote.
+export function csvCell(value) {
+  if (value === null || value === undefined) return "";
+  let text = value instanceof Date ? value.toISOString() : String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+const EXPORT_COLUMNS = [
+  "id",
+  "createdAt",
+  "customerEmail",
+  "status",
+  "category",
+  "priority",
+  "assignedTo",
+  "repliedBy",
+  "repliedAt",
+  "deliveryStatus",
+  "text",
+  "reply",
+];
+const EXPORT_MAX_ROWS = 5000;
+
+router.get("/export.csv", validate({ query: exportQuery }), async (req, res) => {
+  const rows = await Message.findAll({
+    where: buildWhere(req.query),
+    order: [["createdAt", "DESC"]],
+    limit: EXPORT_MAX_ROWS,
+  });
+  const lines = [EXPORT_COLUMNS.join(",")];
+  for (const row of rows) lines.push(EXPORT_COLUMNS.map((c) => csvCell(row[c])).join(","));
+  await audit(req, "export", null, { rows: rows.length });
+  res
+    .type("text/csv")
+    .set("Content-Disposition", 'attachment; filename="messages.csv"')
+    .send(lines.join("\r\n") + "\r\n");
 });
 
 router.get("/:id", validate({ params: idParam }), async (req, res) => {
@@ -143,11 +215,12 @@ router.post("/:id/triage", aiLimiter, validate({ params: idParam }), async (req,
 router.patch("/:id", validate({ params: idParam, body: triageBody }), async (req, res) => {
   const message = await Message.findByPk(req.params.id);
   if (!message) return res.status(404).json({ error: "Message not found" });
-  const { category, priority } = req.body;
+  const { category, priority, assignedTo } = req.body;
   if (category) message.category = category;
   if (priority) message.priority = priority;
+  if (assignedTo !== undefined) message.assignedTo = assignedTo;
   await message.save();
-  await audit(req, "update", message.id, { category, priority });
+  await audit(req, "update", message.id, { category, priority, assignedTo });
   res.json(message);
 });
 

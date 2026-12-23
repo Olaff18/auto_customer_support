@@ -26,6 +26,8 @@ export default function MessageList({
   filters,
   onFilters,
   onOpenKb,
+  onExport,
+  onOpenCanned,
 }) {
   const [draft, setDraft] = useState(filters.q);
   const pages = Math.max(1, Math.ceil(total / limit));
@@ -35,6 +37,12 @@ export default function MessageList({
       <button onClick={onLogout}>Log out</button>
       <button onClick={onOpenKb} style={{ marginLeft: 8 }}>
         Knowledge base
+      </button>
+      <button onClick={onOpenCanned} style={{ marginTop: 8 }}>
+        Canned replies
+      </button>
+      <button onClick={onExport} style={{ marginLeft: 8 }}>
+        Export CSV
       </button>
       <form
         onSubmit={(e) => {
@@ -73,6 +81,14 @@ export default function MessageList({
           {PRIORITIES.map((p) => (
             <option key={p}>{p}</option>
           ))}
+        </select>
+        <select
+          aria-label="Assignment filter"
+          value={filters.unassigned}
+          onChange={(e) => onFilters({ ...filters, unassigned: e.target.value })}
+        >
+          <option value="">Anyone</option>
+          <option value="true">Unassigned</option>
         </select>
       </div>
       <div className="filters" style={{ marginTop: 16 }}>
@@ -117,6 +133,11 @@ export default function MessageList({
           {m.category && (
             <span className="status" style={{ marginLeft: 6, background: "#eef" }}>
               {m.category}
+            </span>
+          )}
+          {m.assignedTo && (
+            <span className="status" style={{ marginLeft: 6, background: "#efe" }}>
+              {m.assignedTo}
             </span>
           )}
           {m.deliveryStatus === "failed" && (

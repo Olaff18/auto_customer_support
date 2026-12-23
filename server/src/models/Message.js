@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { DataTypes } from "sequelize";
 import sequelize from "../db.js";
 
@@ -33,13 +34,26 @@ const Message = sequelize.define(
     },
     priority: { type: DataTypes.ENUM("low", "normal", "high", "urgent"), allowNull: true },
     triagedAt: { type: DataTypes.DATE, allowNull: true },
+    assignedTo: { type: DataTypes.STRING, allowNull: true },
+    // Unguessable capability for the customer-facing status endpoint; never sent to the admin UI.
+    publicToken: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: () => crypto.randomBytes(32).toString("hex"),
+    },
   },
   {
     indexes: [
       { name: "messages_status_idx", fields: ["status"] },
       { name: "messages_created_at_idx", fields: ["createdAt"] },
+      { name: "messages_assigned_to_idx", fields: ["assignedTo"] },
     ],
   },
 );
+
+Message.prototype.toJSON = function toJSON() {
+  const { publicToken, ...rest } = this.get({ plain: true }); // eslint-disable-line no-unused-vars
+  return rest;
+};
 
 export default Message;

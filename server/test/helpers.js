@@ -4,12 +4,13 @@ import sequelize from "../src/db.js";
 import Message from "../src/models/Message.js";
 import AuditEvent from "../src/models/AuditEvent.js";
 import KbArticle from "../src/models/KbArticle.js";
+import CannedReply from "../src/models/CannedReply.js";
 
-export { app, sequelize, Message, AuditEvent, KbArticle };
+export { app, sequelize, Message, AuditEvent, KbArticle, CannedReply };
 export const api = () => request(app);
 
 export async function resetDb() {
-  for (const model of [Message, AuditEvent, KbArticle]) {
+  for (const model of [Message, AuditEvent, KbArticle, CannedReply]) {
     await model.destroy({ where: {}, truncate: true, restartIdentity: true });
   }
 }
