@@ -219,3 +219,28 @@ Built as a portfolio project to demonstrate backend, database, and AI integratio
 
 MIT License
 
+
+---
+
+## Tests, lint and CI
+
+```
+cd server
+TEST_DATABASE_URL=postgres://postgres:pw@localhost:5432/support_test npm test   # needs a Postgres; db name must contain "test"
+npm run lint && npm run format:check
+cd ../admin && npm run lint && npm run build
+```
+
+Tests apply migrations to the test database, then run vitest + supertest with Groq and email mocked.
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, format check, tests (Postgres service),
+`npm audit --audit-level=high`, the admin build and both Docker builds on every push/PR.
+
+## Docker
+
+```
+cp docker.env.example .env      # fill in secrets
+docker compose up --build       # Postgres + API (migrates on start) + admin on :3000
+```
+
+The admin bundle bakes in the API URL (`PUBLIC_API_URL`, default http://localhost:4000).
+For a real deployment set `PUBLIC_API_URL` and `ADMIN_ORIGIN` to your public URLs and use a TLS database.
