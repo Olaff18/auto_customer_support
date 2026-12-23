@@ -120,18 +120,27 @@ cd server
 npm install
 ```
 
-Create `.env` file:
+Create `server/.env` (see `server/.env.example` for every option):
 
 ```
 DATABASE_URL=your_postgres_connection_string
 GROQ_API_KEY=your_groq_api_key
+JWT_SECRET=at_least_32_random_characters
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=choose_a_strong_password
+ADMIN_ORIGIN=http://localhost:3000
+RESEND_API_KEY=your_resend_api_key
+MAIL_FROM=Support <support@your-verified-domain.com>
 ```
 
-Start backend:
+Apply database migrations, then start the backend:
 
 ```
-node src/app.js
+npm run migrate
+npm start
 ```
+
+For a local database without TLS, add `DB_SSL=false`. Run tests with `npm test`.
 
 ---
 
@@ -159,29 +168,17 @@ http://localhost:4000
 
 ## 🔌 API Endpoints
 
-### Get all messages
+All `/messages` routes except `POST /messages` require `Authorization: Bearer <token>`.
 
-```
-GET /messages
-```
-
-### Get message by ID
-
-```
-GET /messages/:id
-```
-
-### Generate AI reply
-
-```
-POST /messages/:id/ai-reply
-```
-
-### Save reply
-
-```
-PUT /messages/:id/reply
-```
+| Method & path | Auth | Description |
+|---|---|---|
+| `POST /auth/login` | no | Body `{username, password}` → `{token}` (valid 8h) |
+| `POST /messages` | no | Customer submits `{customerEmail, text}` → `201 {id, status}` |
+| `GET /messages?status=&page=&limit=` | yes | `{data, page, limit, total}`, newest first (`status`: `unresolved` or `resolved`; `limit` max 100) |
+| `GET /messages/:id` | yes | One message, or 404 |
+| `POST /messages/:id/ai-reply` | yes | `{reply}`: an AI draft, not saved or sent |
+| `POST /messages/:id/reply` | yes | Body `{reply}`: saves it, marks the message resolved and emails the customer. Returns the message with `deliveryStatus` (`sent` or `failed`). 409 if already replied |
+| `POST /messages/:id/resend` | yes | Retries email delivery when `deliveryStatus` is `failed` (otherwise 409) |
 
 ---
 
