@@ -2,6 +2,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import Message from "../models/Message.js";
 import { generateReply } from "../groq.js";
+import { deliverReply } from "../mailer.js";
 import { requireAuth } from "../middleware/auth.js";
 import {
   validate, idParam, newMessageBody, replyBody, listQuery,
@@ -45,10 +46,26 @@ router.get("/:id", validate({ params: idParam }), async (req, res) => {
 router.post("/:id/reply", validate({ params: idParam, body: replyBody }), async (req, res) => {
   const message = await Message.findByPk(req.params.id);
   if (!message) return res.status(404).json({ error: "Message not found" });
+  if (message.status === "resolved") {
+    return res.status(409).json({ error: "Message already replied to; use /resend to retry delivery" });
+  }
   message.reply = req.body.reply;
   message.status = "resolved";
+  message.repliedAt = new Date();
+  message.deliveryStatus = "pending";
+  message.deliveryError = null;
   await message.save();
-  res.json(message);
+  // The reply stays saved even if email delivery fails; the UI shows deliveryStatus.
+  res.json(await deliverReply(message));
+});
+
+router.post("/:id/resend", validate({ params: idParam }), async (req, res) => {
+  const message = await Message.findByPk(req.params.id);
+  if (!message) return res.status(404).json({ error: "Message not found" });
+  if (!message.reply || message.deliveryStatus !== "failed") {
+    return res.status(409).json({ error: "Only a failed delivery can be resent" });
+  }
+  res.json(await deliverReply(message));
 });
 
 router.post("/:id/ai-reply", aiLimiter, validate({ params: idParam }), async (req, res) => {
