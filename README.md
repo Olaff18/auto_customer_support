@@ -149,8 +149,10 @@ For a local database without TLS, add `DB_SSL=false`. Run tests with `npm test`.
 ```
 cd admin
 npm install
-npm start
+npm start        # Vite dev server
 ```
+
+Optional: copy `admin/.env.example` to `admin/.env` and set `VITE_API_URL` if the API is not on http://localhost:4000. Node 20+ is required.
 
 App runs on:
 

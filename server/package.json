@@ -29,11 +29,6 @@
   "license": "ISC",
   "description": "",
   "type": "module",
-  "overrides": {
-    "@rushstack/node-core-library": {
-      "semver": "^7.8.6"
-    }
-  },
   "engines": {
     "node": ">=20"
   }
