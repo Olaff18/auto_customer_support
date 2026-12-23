@@ -24,13 +24,32 @@ export const listQuery = z.object({
   category: z.enum(CATEGORIES).optional(),
   priority: z.enum(PRIORITIES).optional(),
   q: z.string().trim().min(1).max(100).optional(),
+  assignedTo: z.string().trim().min(1).max(100).optional(),
+  unassigned: z.enum(["true"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
 
+// Same filters as the list, without pagination (the export caps rows itself).
+export const exportQuery = listQuery.omit({ page: true, limit: true });
+
+export const statusTokenParam = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/) });
+
+// assignedTo: null clears the assignment.
 export const triageBody = z
-  .object({ category: z.enum(CATEGORIES).optional(), priority: z.enum(PRIORITIES).optional() })
-  .refine((b) => b.category || b.priority, { message: "Provide category and/or priority" });
+  .object({
+    category: z.enum(CATEGORIES).optional(),
+    priority: z.enum(PRIORITIES).optional(),
+    assignedTo: z.string().trim().min(1).max(100).nullable().optional(),
+  })
+  .refine((b) => b.category || b.priority || b.assignedTo !== undefined, {
+    message: "Provide category, priority and/or assignedTo",
+  });
+
+export const cannedBody = z.object({
+  title: z.string().trim().min(1).max(100),
+  body: z.string().trim().min(1).max(5000),
+});
 
 export const kbBody = z.object({
   title: z.string().trim().min(1).max(200),

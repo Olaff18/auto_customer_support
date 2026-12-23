@@ -9,6 +9,7 @@ import { config } from "./config.js";
 import authRoutes from "./routes/auth.js";
 import messageRoutes from "./routes/messages.js";
 import kbRoutes from "./routes/kb.js";
+import cannedRoutes from "./routes/canned.js";
 import auditRoutes from "./routes/audit.js";
 
 const app = express();
@@ -52,6 +53,7 @@ app.get("/health", async (req, res) => {
 app.use("/auth", authRoutes);
 app.use("/messages", messageRoutes);
 app.use("/kb", kbRoutes);
+app.use("/canned", cannedRoutes);
 app.use("/audit", auditRoutes);
 
 app.use((req, res) => res.status(404).json({ error: "Not found" }));
