@@ -2,7 +2,15 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const required = ["DATABASE_URL", "GROQ_API_KEY", "JWT_SECRET", "ADMIN_PASSWORD", "ADMIN_ORIGIN", "RESEND_API_KEY", "MAIL_FROM"];
+const required = [
+  "DATABASE_URL",
+  "GROQ_API_KEY",
+  "JWT_SECRET",
+  "ADMIN_PASSWORD",
+  "ADMIN_ORIGIN",
+  "RESEND_API_KEY",
+  "MAIL_FROM",
+];
 const missing = required.filter((k) => !process.env[k]);
 if (missing.length) {
   throw new Error(`Missing required environment variables: ${missing.join(", ")}`);

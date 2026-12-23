@@ -24,6 +24,6 @@ export async function generateReply(messageText) {
     return completion.choices[0]?.message?.content || "";
   } catch (error) {
     console.error("Groq error:", error?.status ?? "", error?.message ?? "unknown");
-    throw new Error("AI generation failed");
+    throw new Error("AI generation failed", { cause: error });
   }
 }
