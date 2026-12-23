@@ -1,11 +1,13 @@
 import { config } from "./config.js";
 import sequelize from "./db.js";
 import "./models/Message.js";
+import { purgeExpiredTokens } from "./models/RevokedToken.js";
 import app from "./app.js";
 import { logger } from "./logger.js";
 
 await sequelize.authenticate();
 logger.info("Connected to PostgreSQL");
+await purgeExpiredTokens();
 // Schema is owned by migrations (npm run migrate); the server never creates or alters tables.
 
 const server = app.listen(config.port, () =>
