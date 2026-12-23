@@ -36,7 +36,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
-      - run: npm test
+      - run: npm run test:coverage
       # Fails on high/critical only; the remaining moderates are umzug's CLI deps and sequelize's uuid.
       - run: npm audit --audit-level=high
 
@@ -55,6 +55,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
 
