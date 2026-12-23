@@ -174,13 +174,18 @@ All `/messages` routes except `POST /messages` require `Authorization: Bearer <t
 
 | Method & path | Auth | Description |
 |---|---|---|
-| `POST /auth/login` | no | Body `{username, password}` → `{token}` (valid 8h) |
-| `POST /messages` | no | Customer submits `{customerEmail, text}` → `201 {id, status}` |
-| `GET /messages?q=&status=&category=&priority=&page=&limit=` | yes | `{data, page, limit, total}`, newest first. `q` searches email, message and reply (case-insensitive, literal); `limit` max 100 |
+| `GET /health` | no | `{ok:true}`, or 503 when the database is unreachable |
+| `POST /auth/login` | no | Body `{username, password}` → `{token}` (valid 1h). 5 failures per IP + username lock that pair for 15 min (429) |
+| `POST /auth/logout` | yes | Revokes the presented token (204) |
+| `POST /messages` | no | Customer submits `{customerEmail, text}` → `201 {id, status, statusToken}`; keep `statusToken` to check progress |
+| `GET /messages/status/:token` | no | Customer view: `{status, createdAt, repliedAt, reply}` (reply only once resolved). Rate limited, nothing else is exposed |
+| `GET /messages?q=&status=&category=&priority=&assignedTo=&unassigned=true&page=&limit=` | yes | `{data, page, limit, total}`, newest first. `q` searches email, message and reply (case-insensitive, literal); `limit` max 100 |
 | `GET /messages/:id` | yes | One message, or 404 |
 | `POST /messages/:id/ai-reply` | yes | `{reply, sources}`: an AI draft grounded in matching knowledge base articles (`sources` lists them); not saved or sent |
 | `POST /messages/:id/triage` | yes | AI suggests `category` and `priority`, saves them, returns the message |
-| `PATCH /messages/:id` | yes | Human override: `{category?, priority?}` |
+| `GET /messages/export.csv?<same filters>` | yes | CSV download (max 5000 rows); cells that could run as spreadsheet formulas are quoted |
+| `PATCH /messages/:id` | yes | Human override: `{category?, priority?, assignedTo?}` (`assignedTo: null` unassigns) |
+| `GET/POST /canned`, `PUT/DELETE /canned/:id` | yes | Canned reply snippets `{title, body}` shown in the reply panel |
 | `GET /messages/:id/audit` | yes | Audit events for one message, oldest first |
 | `GET /audit?messageId=&page=&limit=` | yes | Full audit trail, newest first (who replied, resent, requested AI drafts, changed the KB) |
 | `GET/POST /kb`, `GET/PUT/DELETE /kb/:id` | yes | Knowledge base articles `{title, body}`; `GET /kb?q=` is full-text search |
@@ -233,12 +238,14 @@ MIT License
 cd server
 TEST_DATABASE_URL=postgres://postgres:pw@localhost:5432/support_test npm test   # needs a Postgres; db name must contain "test"
 npm run lint && npm run format:check
-cd ../admin && npm run lint && npm run build
+npm run test:coverage                                                              # same run with a coverage report
+cd ../admin && npm run lint && npm test && npm run build
 ```
 
 Tests apply migrations to the test database, then run vitest + supertest with Groq and email mocked.
-GitHub Actions (`.github/workflows/ci.yml`) runs lint, format check, tests (Postgres service),
-`npm audit --audit-level=high`, the admin build and both Docker builds on every push/PR.
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, format check, server tests with coverage (Postgres service),
+`npm audit --audit-level=high`, admin tests and build, and both Docker builds on every push/PR.
+`.github/workflows/security.yml` runs gitleaks on new commits and CodeQL.
 
 ## Docker
 
@@ -255,7 +262,15 @@ For a real deployment set `PUBLIC_API_URL` and `ADMIN_ORIGIN` to your public URL
 - **Categories:** billing, shipping, product, account, technical, other. **Priorities:** low, normal, high, urgent.
   Triage is never automatic (the public endpoint can't spend AI credits); an admin clicks "AI suggest" or sets them by hand.
 - **Knowledge base:** add short policy articles in the admin UI. AI drafts are given the best-matching articles and told to
-  state policies only if an article says so. Matching is Postgres full-text (English stemming, OR of the message's words),
-  so it is lexical: a loosely related article can be included. Drafts are still reviewed by a human before sending.
+  state policies only if an article says so. Matching is Postgres full-text (English stemming, OR of the message's words).
+  When an article matches two or more distinct words, articles sharing only one word are dropped. It is still lexical, so a loosely related article can be included. Drafts are still reviewed by a human before sending.
 - **Audit log:** every reply, resend, AI draft, triage/override and KB change is recorded with the admin username.
   Run `npm run migrate` to create the new tables.
+
+## Operations
+
+- Logs are JSON (pino) on stdout; `LOG_LEVEL` sets the level. Authorization headers and customer text/emails are redacted and
+  request logs carry only method, path and status.
+- The API drains requests and closes the database pool on SIGTERM/SIGINT. The Docker image has a healthcheck on `/health`.
+- Replies lock the message row, so two admins answering at once cannot both send an email.
+- Run `npm run migrate` after pulling: migrations 003 (revoked tokens) and 004 (canned replies, assignment, status tokens).
