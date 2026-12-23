@@ -1,0 +1,35 @@
+import React, { useState } from "react";
+import client, { setToken } from "../api/client";
+
+export default function Login({ onLogin }) {
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const res = await client.post("/auth/login", { username, password });
+      setToken(res.data.token);
+      onLogin();
+    } catch (err) {
+      const s = err.response?.status;
+      setError(s === 401 ? "Invalid credentials" : s === 429 ? "Too many attempts, try again later" : "Cannot reach the server");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="content" onSubmit={submit} style={{ maxWidth: 320, margin: "80px auto" }}>
+      <h2>Admin login</h2>
+      <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" />
+      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" />
+      {error && <div className="banner" role="alert">{error}</div>}
+      <button type="submit" disabled={busy}>{busy ? "Logging in..." : "Log in"}</button>
+    </form>
+  );
+}
