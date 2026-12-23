@@ -1,49 +1,77 @@
 import React, { useEffect, useState } from "react";
 import "./App.css";
+import client, { setToken } from "./api/client";
+
+function Login({ onLogin }) {
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await client.post("/auth/login", { username, password });
+      setToken(res.data.token);
+      onLogin();
+    } catch {
+      setError("Invalid credentials");
+    }
+  };
+
+  return (
+    <form className="content" onSubmit={submit} style={{ maxWidth: 320, margin: "80px auto" }}>
+      <h2>Admin login</h2>
+      <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" />
+      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" />
+      {error && <p style={{ color: "crimson" }}>{error}</p>}
+      <button type="submit">Log in</button>
+    </form>
+  );
+}
 
 function App() {
+  const [authed, setAuthed] = useState(!!sessionStorage.getItem("token"));
   const [messages, setMessages] = useState([]);
   const [selected, setSelected] = useState(null);
   const [reply, setReply] = useState("");
 
-  // fetch messages from backend
-  useEffect(() => {
-    fetch("http://localhost:4000/messages")
-      .then((res) => res.json())
-      .then((data) => setMessages(data));
-  }, []);
+  const logout = () => { setToken(null); setAuthed(false); setMessages([]); setSelected(null); };
+
+  const loadMessages = () =>
+    client.get("/messages", { params: { limit: 100 } })
+      .then((res) => setMessages(res.data.data))
+      .catch((err) => { if (err.response?.status === 401) logout(); else alert("Failed to load messages."); });
+
+  useEffect(() => { if (authed) loadMessages(); }, [authed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sendReply = async () => {
-    await fetch(`http://localhost:4000/messages/${selected.id}/reply`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reply }),
-    });
-
-    alert("Reply sent!");
-    setReply("");
-    setSelected(null);
+    try {
+      await client.post(`/messages/${selected.id}/reply`, { reply });
+      setReply("");
+      setSelected(null);
+      loadMessages();
+    } catch (err) {
+      if (err.response?.status === 401) logout(); else alert("Failed to save reply.");
+    }
   };
 
-const generateAIReply = async () => {
-  if (!selected) return;
+  const generateAIReply = async () => {
+    if (!selected) return;
+    try {
+      const res = await client.post(`/messages/${selected.id}/ai-reply`);
+      setReply(res.data.reply);
+    } catch (err) {
+      if (err.response?.status === 401) logout(); else alert("Failed to generate AI reply.");
+    }
+  };
 
-  try {
-    const res = await fetch(`http://localhost:4000/messages/${selected.id}/ai-reply`, {
-      method: "POST",
-    });
-    const data = await res.json();
-    setReply(data.reply);
-  } catch (err) {
-    console.error(err);
-    alert("Failed to generate AI reply.");
-  }
-};
+  if (!authed) return <Login onLogin={() => setAuthed(true)} />;
 
   return (
     <div className="app-container">
       <div className="sidebar">
         <h2>Inbox</h2>
+        <button onClick={logout}>Log out</button>
 
         {messages.map((m) => (
           <div

@@ -1,16 +1,16 @@
 import { Sequelize } from "sequelize";
-import dotenv from "dotenv";
+import { config } from "./config.js";
 
-dotenv.config();
-
-const sequelize = new Sequelize(process.env.DATABASE_URL, {
+const sequelize = new Sequelize(config.databaseUrl, {
   dialect: "postgres",
+  logging: false,
   dialectOptions: {
     ssl: {
       require: true,
-      rejectUnauthorized: false
-    }
-  }
+      rejectUnauthorized: config.dbSslRejectUnauthorized,
+      ...(config.dbSslCa ? { ca: config.dbSslCa } : {}),
+    },
+  },
 });
 
 export default sequelize;

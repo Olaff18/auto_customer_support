@@ -1,40 +1,32 @@
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
-import sequelize from "./db.js";
+import helmet from "helmet";
+import { config } from "./config.js";
+import authRoutes from "./routes/auth.js";
 import messageRoutes from "./routes/messages.js";
 
-dotenv.config();
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+app.disable("x-powered-by");
+app.set("trust proxy", 1); // behind one reverse proxy (Render/Railway); fixes rate-limit IPs
+app.use(helmet());
+app.use(cors({ origin: config.adminOrigin, methods: ["GET", "POST"] }));
+app.use(express.json({ limit: "10kb" }));
 
+app.get("/health", (req, res) => res.json({ ok: true }));
+app.use("/auth", authRoutes);
 app.use("/messages", messageRoutes);
 
-// test database connection
-sequelize.authenticate()
-  .then(() => console.log("Connected to PostgreSQL"))
-  .catch(err => console.error("Database connection failed:", err));
+app.use((req, res) => res.status(404).json({ error: "Not found" }));
 
-import Message from "./models/Message.js";
-
-sequelize.sync({ alter: true }).then(() => {
-  console.log("Database synced");
-});
-
-
-// TEMP TEST ROUTE
-app.get("/", (req, res) => {
-  res.send("Server is running!");
-});
-
-
-app.listen(4000, () => {
-  console.log("Server listening on port 4000");
+// Error handler: never leak internals. Express 5 forwards async rejections here.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Malformed JSON" });
+  if (err.type === "entity.too.large") return res.status(413).json({ error: "Payload too large" });
+  console.error(`${req.method} ${req.path}:`, err.message);
+  res.status(err.message === "AI generation failed" ? 502 : 500)
+    .json({ error: err.message === "AI generation failed" ? "AI service unavailable" : "Internal server error" });
 });
 
 export default app;
-
-// cd server
-// node src/app.js
