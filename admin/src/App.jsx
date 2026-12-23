@@ -4,6 +4,7 @@ import client, { setToken } from "./api/client";
 import Login from "./components/Login";
 import MessageList from "./components/MessageList";
 import ReplyPanel from "./components/ReplyPanel";
+import CannedPanel from "./components/CannedPanel";
 import KbPanel from "./components/KbPanel";
 
 const LIMIT = 25;
@@ -14,7 +15,7 @@ function App() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
-  const [filters, setFilters] = useState({ q: "", category: "", priority: "" });
+  const [filters, setFilters] = useState({ q: "", category: "", priority: "", unassigned: "" });
   const [view, setView] = useState("inbox");
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -49,6 +50,7 @@ function App() {
           ...(filters.q && { q: filters.q }),
           ...(filters.category && { category: filters.category }),
           ...(filters.priority && { priority: filters.priority }),
+          ...(filters.unassigned && { unassigned: "true" }),
         },
       });
       setMessages(res.data.data);
@@ -79,6 +81,31 @@ function App() {
     setSelected(null);
   };
 
+  // Downloads the current filters as CSV (the request carries the auth header, so no plain link).
+  const exportCsv = async () => {
+    try {
+      const res = await client.get("/messages/export.csv", {
+        responseType: "blob",
+        params: {
+          ...(status && { status }),
+          ...(filters.q && { q: filters.q }),
+          ...(filters.category && { category: filters.category }),
+          ...(filters.priority && { priority: filters.priority }),
+          ...(filters.unassigned && { unassigned: "true" }),
+        },
+      });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "messages.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      if (err.response?.status === 401) logout();
+      else setError("Failed to export messages.");
+    }
+  };
+
   // A reply changes one message; update it in place and keep it selected.
   const onUpdated = (updated) => {
     setSelected(updated);
@@ -90,6 +117,10 @@ function App() {
 
   if (view === "kb") {
     return <KbPanel onBack={() => setView("inbox")} onUnauthorized={logout} />;
+  }
+
+  if (view === "canned") {
+    return <CannedPanel onBack={() => setView("inbox")} onUnauthorized={logout} />;
   }
 
   return (
@@ -111,6 +142,8 @@ function App() {
         filters={filters}
         onFilters={changeFilters}
         onOpenKb={() => setView("kb")}
+        onExport={exportCsv}
+        onOpenCanned={() => setView("canned")}
       />
       <ReplyPanel
         key={selected?.id}

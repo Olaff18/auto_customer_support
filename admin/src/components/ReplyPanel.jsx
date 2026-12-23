@@ -10,6 +10,8 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
   const [error, setError] = useState("");
   const [sources, setSources] = useState([]);
   const [events, setEvents] = useState([]);
+  const [canned, setCanned] = useState([]);
+  const [assignee, setAssignee] = useState(message?.assignedTo || "");
   const messageId = message?.id;
   const stamp = message?.updatedAt;
 
@@ -25,6 +27,18 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
       live = false;
     };
   }, [messageId, stamp]);
+
+  // Canned replies are small and rarely change: load once per opened message.
+  useEffect(() => {
+    let live = true;
+    client
+      .get("/canned")
+      .then((res) => live && setCanned(res.data.data))
+      .catch(() => live && setCanned([]));
+    return () => {
+      live = false;
+    };
+  }, [messageId]);
 
   if (!message)
     return (
@@ -95,6 +109,14 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
       "Failed to update message.",
     );
 
+  const assign = (value) =>
+    run(
+      "assign",
+      async () =>
+        onUpdated((await client.patch(`/messages/${message.id}`, { assignedTo: value })).data),
+      "Failed to assign message.",
+    );
+
   return (
     <div className="content">
       <h2>Message from {message.customerEmail}</h2>
@@ -130,6 +152,24 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
           {busy === "triage" ? "Suggesting..." : "AI suggest"}
         </button>
       </div>
+      <form
+        style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          assign(assignee.trim() || null);
+        }}
+      >
+        <input
+          aria-label="Assigned to"
+          placeholder="Assign to..."
+          maxLength={100}
+          value={assignee}
+          onChange={(e) => setAssignee(e.target.value)}
+        />
+        <button type="submit" disabled={!!busy} style={{ margin: 0 }}>
+          {assignee.trim() ? "Assign" : "Unassign"}
+        </button>
+      </form>
       {error && (
         <div className="banner" role="alert">
           {error}
@@ -160,6 +200,23 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
           <h3>Your Reply:</h3>
           {sources.length > 0 && (
             <p className="preview">Drafted using: {sources.map((x) => x.title).join(", ")}</p>
+          )}
+          {canned.length > 0 && (
+            <select
+              aria-label="Canned reply"
+              value=""
+              onChange={(e) => {
+                const item = canned.find((c) => String(c.id) === e.target.value);
+                if (item) setReply((r) => (r ? `${r}\n\n${item.body}` : item.body));
+              }}
+            >
+              <option value="">Insert canned reply...</option>
+              {canned.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
           )}
           <textarea
             value={reply}
