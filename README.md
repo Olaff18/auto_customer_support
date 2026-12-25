@@ -128,7 +128,7 @@ GROQ_API_KEY=your_groq_api_key
 JWT_SECRET=at_least_32_random_characters
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=choose_a_strong_password
-ADMIN_ORIGIN=http://localhost:3000
+ADMIN_ORIGIN=http://localhost:3100
 RESEND_API_KEY=your_resend_api_key
 MAIL_FROM=Support <support@your-verified-domain.com>
 ```
@@ -157,7 +157,7 @@ Optional: copy `admin/.env.example` to `admin/.env` and set `VITE_API_URL` if th
 App runs on:
 
 ```
-http://localhost:3000
+http://localhost:3100
 ```
 
 Backend runs on:
@@ -251,7 +251,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs lint, format check, server test
 
 ```
 cp docker.env.example .env      # fill in secrets
-docker compose up --build       # Postgres + API (migrates on start) + admin on :3000
+docker compose up --build       # Postgres + API (migrates on start) + admin on :3100
 ```
 
 The admin bundle bakes in the API URL (`PUBLIC_API_URL`, default http://localhost:4000).
