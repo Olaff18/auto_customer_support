@@ -8,6 +8,7 @@ import sequelize from "./db.js";
 import { config } from "./config.js";
 import authRoutes from "./routes/auth.js";
 import messageRoutes from "./routes/messages.js";
+import chatRoutes from "./routes/chat.js";
 import kbRoutes from "./routes/kb.js";
 import cannedRoutes from "./routes/canned.js";
 import auditRoutes from "./routes/audit.js";
@@ -52,6 +53,7 @@ app.get("/health", async (req, res) => {
 });
 app.use("/auth", authRoutes);
 app.use("/messages", messageRoutes);
+app.use("/chat", chatRoutes);
 app.use("/kb", kbRoutes);
 app.use("/canned", cannedRoutes);
 app.use("/audit", auditRoutes);

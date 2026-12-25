@@ -12,6 +12,21 @@ export const newMessageBody = z.object({
   text: z.string().trim().min(1).max(5000),
 });
 
+// Public chat: the client sends the running conversation (stateless server). Capped so a single
+// request cannot burn many tokens; the last turn must come from the customer.
+export const chatBody = z.object({
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().trim().min(1).max(1000),
+      }),
+    )
+    .min(1)
+    .max(12)
+    .refine((m) => m.at(-1)?.role === "user", { message: "Last message must be from user" }),
+});
+
 export const replyBody = z.object({
   reply: z.string().trim().min(1).max(5000),
 });
