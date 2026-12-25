@@ -70,6 +70,10 @@ export default function Login({ onLogin }) {
         <button type="submit" className="btn-primary" disabled={busy}>
           {busy ? "Logging in..." : "Log in"}
         </button>
+        <p className="preview center">
+          No account? <a href="#/demo">Try the demo</a> with sample data, or{" "}
+          <a href="#/chat">open the customer chat</a>.
+        </p>
       </form>
     </div>
   );

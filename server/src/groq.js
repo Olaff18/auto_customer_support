@@ -68,6 +68,7 @@ const CHAT_PROMPT = [
   `Add the exact token ${HANDOFF_TOKEN} at the very end ONLY when you could not answer from the knowledge base`,
   `or the customer asked for a person; in that case also say a team member will follow up.`,
   `If you answered the question from the knowledge base, never include the token.`,
+  `For greetings, thanks or small talk, reply briefly, invite their question, and never include the token.`,
 ].join(" ");
 
 // history: [{ role: "user"|"assistant", content }] ending with a user turn.

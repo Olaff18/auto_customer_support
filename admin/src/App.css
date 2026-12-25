@@ -463,7 +463,7 @@ button:disabled {
 .shell {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: calc(100vh - var(--banner-h, 0px));
 }
 
 .shell > .content {
@@ -846,4 +846,31 @@ button:disabled {
 .link-btn:hover:not(:disabled) {
   background: none;
   text-decoration: underline;
+}
+
+/* Demo sandbox ------------------------------------------------------------- */
+.demo-wrap {
+  --banner-h: 36px;
+}
+
+.demo-banner {
+  height: var(--banner-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.demo-banner a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.center {
+  text-align: center;
+  margin: 0;
 }
