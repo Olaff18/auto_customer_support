@@ -21,7 +21,7 @@ This project demonstrates backend API development, database modeling, frontend i
 - Fetch API
 
 ### AI Model
-- `llama-3.3-70b-versatile` (via Groq SDK)
+- `openai/gpt-oss-120b` by default, configurable with `GROQ_MODEL` (via Groq SDK)
 
 ---
 
@@ -68,7 +68,7 @@ export async function generateReply(messageText) {
           content: messageText
         }
       ],
-      model: "llama-3.3-70b-versatile"
+      model: "openai/gpt-oss-120b"
     });
 
     return completion.choices[0]?.message?.content || "";
