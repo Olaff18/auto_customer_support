@@ -4,7 +4,7 @@ import client from "../api/client";
 const EMPTY = { id: null, title: "", body: "" };
 
 // Canned reply editor. These appear in the "Insert canned reply" picker when answering.
-export default function CannedPanel({ onBack, onUnauthorized }) {
+export default function CannedPanel({ onUnauthorized }) {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState("");
@@ -63,9 +63,6 @@ export default function CannedPanel({ onBack, onUnauthorized }) {
 
   return (
     <div className="content narrow">
-      <button onClick={onBack} className="btn-sm">
-        Back to inbox
-      </button>
       <h2>Canned replies</h2>
       {error && (
         <div className="banner" role="alert">

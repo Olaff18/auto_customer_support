@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { timeAgo } from "../lib/time";
 
 const CATEGORIES = ["billing", "shipping", "product", "account", "technical", "other"];
 const PRIORITIES = ["low", "normal", "high", "urgent"];
@@ -22,32 +23,16 @@ export default function MessageList({
   loading,
   error,
   onRetry,
-  onLogout,
   filters,
   onFilters,
-  onOpenKb,
-  onExport,
-  onOpenCanned,
 }) {
   const [draft, setDraft] = useState(filters.q);
   const pages = Math.max(1, Math.ceil(total / limit));
   return (
     <div className="sidebar">
-      <h2>Inbox</h2>
-      <div className="toolbar">
-        <button className="btn-sm" onClick={onOpenKb}>
-          Knowledge base
-        </button>
-        <button className="btn-sm" onClick={onOpenCanned}>
-          Canned replies
-        </button>
-        <button className="btn-sm" onClick={onExport}>
-          Export CSV
-        </button>
-        <button className="btn-sm" onClick={onLogout}>
-          Log out
-        </button>
-      </div>
+      <h2>
+        Inbox <span className="count">{total}</span>
+      </h2>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -114,24 +99,46 @@ export default function MessageList({
           </button>
         </div>
       )}
-      {loading && <p>Loading...</p>}
+      {loading && messages.length === 0 && (
+        <div aria-busy="true" aria-label="Loading messages">
+          {[0, 1, 2].map((n) => (
+            <div key={n} className="message-item skeleton" />
+          ))}
+        </div>
+      )}
       {!loading && !error && messages.length === 0 && <p>No messages.</p>}
 
       {messages.map((m) => (
         <div
           key={m.id}
           className={`message-item ${selectedId === m.id ? "active" : ""}`}
+          tabIndex={0}
+          aria-current={selectedId === m.id ? "true" : undefined}
           onClick={() => onSelect(m)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelect(m);
+            }
+          }}
         >
-          <p>
-            <strong>{m.customerEmail}</strong>
-          </p>
-          <p className="preview">{m.text.length > 40 ? `${m.text.slice(0, 40)}...` : m.text}</p>
-          <span className={`status ${m.status}`}>{m.status}</span>
-          {m.priority && <span className={`status prio-${m.priority}`}>{m.priority}</span>}
-          {m.category && <span className="status tag-category">{m.category}</span>}
-          {m.assignedTo && <span className="status tag-assignee">{m.assignedTo}</span>}
-          {m.deliveryStatus === "failed" && <span className="status failed">email failed</span>}
+          <div className="item-head">
+            <span className="avatar" aria-hidden="true">
+              {(m.customerEmail || "?").charAt(0).toUpperCase()}
+            </span>
+            <strong className="item-email">{m.customerEmail}</strong>
+            <time className="item-time" dateTime={m.createdAt} title={m.createdAt}>
+              {m.createdAt ? timeAgo(m.createdAt) : ""}
+            </time>
+          </div>
+          <p className="preview">{m.text.length > 80 ? `${m.text.slice(0, 80)}...` : m.text}</p>
+          <div className="badges">
+            <span className={`status ${m.status}`}>{m.status}</span>
+            {m.priority && <span className={`status prio-${m.priority}`}>{m.priority}</span>}
+            {m.category && <span className="status tag-category">{m.category}</span>}
+            {m.assignedTo && <span className="status tag-assignee">{m.assignedTo}</span>}
+            {m.deliveryStatus === "failed" && <span className="status failed">email failed</span>}
+          </div>
         </div>
       ))}
 

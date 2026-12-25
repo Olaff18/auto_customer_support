@@ -6,6 +6,8 @@ import MessageList from "./components/MessageList";
 import ReplyPanel from "./components/ReplyPanel";
 import CannedPanel from "./components/CannedPanel";
 import KbPanel from "./components/KbPanel";
+import TopBar from "./components/TopBar";
+import { useSlow } from "./lib/useSlow";
 
 const LIMIT = 25;
 
@@ -20,6 +22,7 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const slow = useSlow(authed && loading);
 
   const logout = useCallback(() => {
     setToken(null);
@@ -115,42 +118,59 @@ function App() {
 
   if (!authed) return <Login onLogin={() => setAuthed(true)} />;
 
+  const bar = <TopBar view={view} onView={setView} onExport={exportCsv} onLogout={signOut} />;
+
   if (view === "kb") {
-    return <KbPanel onBack={() => setView("inbox")} onUnauthorized={logout} />;
+    return (
+      <div className="shell">
+        {bar}
+        <KbPanel onUnauthorized={logout} />
+      </div>
+    );
   }
 
   if (view === "canned") {
-    return <CannedPanel onBack={() => setView("inbox")} onUnauthorized={logout} />;
+    return (
+      <div className="shell">
+        {bar}
+        <CannedPanel onUnauthorized={logout} />
+      </div>
+    );
   }
 
   return (
-    <div className="app-container">
-      <MessageList
-        messages={messages}
-        selectedId={selected?.id}
-        onSelect={setSelected}
-        status={status}
-        onStatus={changeStatus}
-        page={page}
-        limit={LIMIT}
-        total={total}
-        onPage={setPage}
-        loading={loading}
-        error={error}
-        onRetry={load}
-        onLogout={signOut}
-        filters={filters}
-        onFilters={changeFilters}
-        onOpenKb={() => setView("kb")}
-        onExport={exportCsv}
-        onOpenCanned={() => setView("canned")}
-      />
-      <ReplyPanel
-        key={selected?.id}
-        message={selected}
-        onUpdated={onUpdated}
-        onUnauthorized={logout}
-      />
+    <div className="shell">
+      {bar}
+      {slow && (
+        <div className="notice" role="status">
+          Waking up the server (free hosting sleeps when idle). This can take up to a minute.
+        </div>
+      )}
+      <div className={`app-container ${selected ? "has-selection" : ""}`}>
+        <MessageList
+          messages={messages}
+          selectedId={selected?.id}
+          onSelect={setSelected}
+          status={status}
+          onStatus={changeStatus}
+          page={page}
+          limit={LIMIT}
+          total={total}
+          onPage={setPage}
+          loading={loading}
+          error={error}
+          onRetry={load}
+          filters={filters}
+          onFilters={changeFilters}
+        />
+        <ReplyPanel
+          key={selected?.id}
+          message={selected}
+          onUpdated={onUpdated}
+          onUnauthorized={logout}
+          onBack={() => setSelected(null)}
+        />
+      </div>
     </div>
   );
 }

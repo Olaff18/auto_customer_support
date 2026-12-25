@@ -17,12 +17,8 @@ const base = {
   loading: false,
   error: "",
   onRetry: vi.fn(),
-  onLogout: vi.fn(),
   filters: { q: "", category: "", priority: "", unassigned: "" },
   onFilters: vi.fn(),
-  onOpenKb: vi.fn(),
-  onExport: vi.fn(),
-  onOpenCanned: vi.fn(),
 };
 const msg = (over) => ({
   id: 1,
@@ -79,20 +75,5 @@ describe("MessageList", () => {
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(onPage).toHaveBeenCalledWith(2);
     expect(screen.getByRole("button", { name: "Prev" })).toBeDisabled();
-  });
-
-  it("wires the toolbar buttons", async () => {
-    const props = {
-      onLogout: vi.fn(),
-      onOpenKb: vi.fn(),
-      onExport: vi.fn(),
-      onOpenCanned: vi.fn(),
-    };
-    render(<MessageList {...base} {...props} />);
-    await userEvent.click(screen.getByRole("button", { name: "Log out" }));
-    await userEvent.click(screen.getByRole("button", { name: "Knowledge base" }));
-    await userEvent.click(screen.getByRole("button", { name: "Canned replies" }));
-    await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
-    for (const fn of Object.values(props)) expect(fn).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,11 +1,14 @@
 import React, { useState } from "react";
 import client, { setToken } from "../api/client";
+import { useSlow } from "../lib/useSlow";
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
+  const slow = useSlow(busy);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -32,6 +35,12 @@ export default function Login({ onLogin }) {
   return (
     <div className="login-wrap">
       <form className="login-card" onSubmit={submit}>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            S
+          </span>
+          Support desk
+        </div>
         <h2>Admin login</h2>
         <input
           value={username}
@@ -39,11 +48,20 @@ export default function Login({ onLogin }) {
           placeholder="Username"
         />
         <input
-          type="password"
+          type={show ? "text" : "password"}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
         />
+        <label className="check">
+          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
+          Show password
+        </label>
+        {slow && (
+          <div className="notice" role="status">
+            Waking up the server (free hosting). This can take up to a minute.
+          </div>
+        )}
         {error && (
           <div className="banner" role="alert">
             {error}
