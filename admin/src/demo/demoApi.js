@@ -191,7 +191,10 @@ export function createDemoAdapter() {
       if (action === "audit") return respond(config, { data: db.audit[m.id] || [] });
       if (action === "ai-reply") {
         const mine = words(m.text);
-        const hit = db.kb.find((a) => [...words(`${a.title} ${a.body}`)].some((w) => mine.has(w)));
+        const score = (art) =>
+          [...words(`${art.title} ${art.body}`)].filter((w) => mine.has(w)).length;
+        const best = db.kb.map((art) => ({ art, n: score(art) })).sort((x, y) => y.n - x.n)[0];
+        const hit = best && best.n >= 2 ? best.art : null;
         const reply = hit
           ? `Hi there,\n\nThanks for reaching out. ${hit.body}\n\nLet us know if there is anything else we can help with.\n\nBest regards,\nSupport team`
           : "Hi there,\n\nThanks for reaching out. A team member will follow up with you shortly.\n\nBest regards,\nSupport team";
