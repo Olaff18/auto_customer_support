@@ -27,7 +27,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars) in .env}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
-      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://localhost:3000}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://localhost:3100}
       RESEND_API_KEY: ${RESEND_API_KEY:?set RESEND_API_KEY in .env}
       MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM in .env}
       PORT: "4000"
@@ -43,7 +43,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "3000:80"
+      - "3100:80"
 
 volumes:
   dbdata:
