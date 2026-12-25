@@ -34,22 +34,25 @@ export default function MessageList({
   return (
     <div className="sidebar">
       <h2>Inbox</h2>
-      <button onClick={onLogout}>Log out</button>
-      <button onClick={onOpenKb} style={{ marginLeft: 8 }}>
-        Knowledge base
-      </button>
-      <button onClick={onOpenCanned} style={{ marginTop: 8 }}>
-        Canned replies
-      </button>
-      <button onClick={onExport} style={{ marginLeft: 8 }}>
-        Export CSV
-      </button>
+      <div className="toolbar">
+        <button className="btn-sm" onClick={onOpenKb}>
+          Knowledge base
+        </button>
+        <button className="btn-sm" onClick={onOpenCanned}>
+          Canned replies
+        </button>
+        <button className="btn-sm" onClick={onExport}>
+          Export CSV
+        </button>
+        <button className="btn-sm" onClick={onLogout}>
+          Log out
+        </button>
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           onFilters({ ...filters, q: draft.trim() });
         }}
-        style={{ marginTop: 12 }}
       >
         <input
           type="search"
@@ -58,10 +61,10 @@ export default function MessageList({
           value={draft}
           maxLength={100}
           onChange={(e) => setDraft(e.target.value)}
-          style={{ width: "100%", boxSizing: "border-box", padding: 6 }}
+          className="field-full"
         />
       </form>
-      <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+      <div className="row gap-top">
         <select
           aria-label="Category filter"
           value={filters.category}
@@ -91,7 +94,7 @@ export default function MessageList({
           <option value="true">Unassigned</option>
         </select>
       </div>
-      <div className="filters" style={{ marginTop: 16 }}>
+      <div className="filters">
         {FILTERS.map(([value, label]) => (
           <button
             key={label}
@@ -106,7 +109,7 @@ export default function MessageList({
       {error && (
         <div className="banner" role="alert">
           {error}{" "}
-          <button onClick={onRetry} style={{ margin: 0, padding: "2px 8px" }}>
+          <button onClick={onRetry} className="btn-sm">
             Retry
           </button>
         </div>
@@ -125,45 +128,21 @@ export default function MessageList({
           </p>
           <p className="preview">{m.text.length > 40 ? `${m.text.slice(0, 40)}...` : m.text}</p>
           <span className={`status ${m.status}`}>{m.status}</span>
-          {m.priority && (
-            <span className={`status prio-${m.priority}`} style={{ marginLeft: 6 }}>
-              {m.priority}
-            </span>
-          )}
-          {m.category && (
-            <span className="status" style={{ marginLeft: 6, background: "#eef" }}>
-              {m.category}
-            </span>
-          )}
-          {m.assignedTo && (
-            <span className="status" style={{ marginLeft: 6, background: "#efe" }}>
-              {m.assignedTo}
-            </span>
-          )}
-          {m.deliveryStatus === "failed" && (
-            <span className="status failed" style={{ marginLeft: 6 }}>
-              email failed
-            </span>
-          )}
+          {m.priority && <span className={`status prio-${m.priority}`}>{m.priority}</span>}
+          {m.category && <span className="status tag-category">{m.category}</span>}
+          {m.assignedTo && <span className="status tag-assignee">{m.assignedTo}</span>}
+          {m.deliveryStatus === "failed" && <span className="status failed">email failed</span>}
         </div>
       ))}
 
       <div className="pager">
-        <button
-          disabled={page <= 1 || loading}
-          onClick={() => onPage(page - 1)}
-          style={{ margin: 0 }}
-        >
+        <button disabled={page <= 1 || loading} onClick={() => onPage(page - 1)}>
           Prev
         </button>
         <span>
           {page} / {pages}
         </span>
-        <button
-          disabled={page >= pages || loading}
-          onClick={() => onPage(page + 1)}
-          style={{ margin: 0 }}
-        >
+        <button disabled={page >= pages || loading} onClick={() => onPage(page + 1)}>
           Next
         </button>
       </div>

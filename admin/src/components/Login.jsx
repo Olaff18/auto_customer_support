@@ -30,27 +30,29 @@ export default function Login({ onLogin }) {
   };
 
   return (
-    <form className="content" onSubmit={submit} style={{ maxWidth: 320, margin: "80px auto" }}>
-      <h2>Admin login</h2>
-      <input
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-        placeholder="Username"
-      />
-      <input
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="Password"
-      />
-      {error && (
-        <div className="banner" role="alert">
-          {error}
-        </div>
-      )}
-      <button type="submit" disabled={busy}>
-        {busy ? "Logging in..." : "Log in"}
-      </button>
-    </form>
+    <div className="login-wrap">
+      <form className="login-card" onSubmit={submit}>
+        <h2>Admin login</h2>
+        <input
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="Username"
+        />
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password"
+        />
+        {error && (
+          <div className="banner" role="alert">
+            {error}
+          </div>
+        )}
+        <button type="submit" className="btn-primary" disabled={busy}>
+          {busy ? "Logging in..." : "Log in"}
+        </button>
+      </form>
+    </div>
   );
 }

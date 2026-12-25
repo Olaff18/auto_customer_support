@@ -121,7 +121,7 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
     <div className="content">
       <h2>Message from {message.customerEmail}</h2>
       <p className="full-message">{message.text}</p>
-      <div className="triage" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <div className="row">
         <select
           aria-label="Category"
           value={message.category || ""}
@@ -148,12 +148,12 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
             <option key={p}>{p}</option>
           ))}
         </select>
-        <button onClick={triage} disabled={!!busy} style={{ margin: 0 }}>
+        <button className="btn-ai" onClick={triage} disabled={!!busy}>
           {busy === "triage" ? "Suggesting..." : "AI suggest"}
         </button>
       </div>
       <form
-        style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}
+        className="row gap-top"
         onSubmit={(e) => {
           e.preventDefault();
           assign(assignee.trim() || null);
@@ -166,7 +166,7 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
           value={assignee}
           onChange={(e) => setAssignee(e.target.value)}
         />
-        <button type="submit" disabled={!!busy} style={{ margin: 0 }}>
+        <button type="submit" disabled={!!busy}>
           {assignee.trim() ? "Assign" : "Unassign"}
         </button>
       </form>
@@ -189,7 +189,7 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
           {message.deliveryStatus === "failed" && (
             <>
               {message.deliveryError && <p className="preview">{message.deliveryError}</p>}
-              <button onClick={resend} disabled={!!busy}>
+              <button className="btn-primary" onClick={resend} disabled={!!busy}>
                 {busy === "resend" ? "Resending..." : "Retry email"}
               </button>
             </>
@@ -223,22 +223,20 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
             onChange={(e) => setReply(e.target.value)}
             placeholder="Write your response..."
           />
-          <button
-            onClick={generate}
-            disabled={!!busy}
-            style={{ background: "#28a745", marginRight: 10 }}
-          >
-            {busy === "ai" ? "Generating..." : "Generate AI Reply"}
-          </button>
-          <button onClick={send} disabled={!!busy || !reply.trim()}>
-            {busy === "send" ? "Sending..." : "Send Reply"}
-          </button>
+          <div className="row gap-top">
+            <button className="btn-ai" onClick={generate} disabled={!!busy}>
+              {busy === "ai" ? "Generating..." : "Generate AI Reply"}
+            </button>
+            <button className="btn-primary" onClick={send} disabled={!!busy || !reply.trim()}>
+              {busy === "send" ? "Sending..." : "Send Reply"}
+            </button>
+          </div>
         </>
       )}
       {events.length > 0 && (
         <>
           <h3>History</h3>
-          <ul className="preview">
+          <ul className="preview history">
             {events.map((e) => (
               <li key={e.id}>
                 {new Date(e.createdAt).toLocaleString()} - {e.actor}: {e.action.replace("_", " ")}
