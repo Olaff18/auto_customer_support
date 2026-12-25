@@ -1,0 +1,28 @@
+# Optional Render Blueprint for the API. The service can also be created by hand (see DEPLOY.md).
+# Secrets are declared with `sync: false`, so Render asks for them in the dashboard and they are
+# never stored in this file.
+services:
+  - type: web
+    name: auto-customer-support
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_ORIGIN
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false

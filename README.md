@@ -1,104 +1,39 @@
-# 🤖 AI Customer Support System
+# AI Customer Support Desk
 
-A full-stack AI-powered customer support dashboard that allows administrators to manage customer messages and generate automated replies using a Large Language Model (LLM).
+A full-stack help desk: customers get instant answers from an AI chat grounded in your knowledge base, and anything it can't solve lands in an admin inbox, where a human reviews an AI-drafted reply before it is emailed.
 
-This project demonstrates backend API development, database modeling, frontend integration, and external AI service integration.
+| Customer chat | Admin inbox |
+|---|---|
+| ![Customer chat handing a lost-order question to the team](docs/screenshots/customer-chat.png) | ![Admin inbox with an AI-drafted reply](docs/screenshots/admin-inbox.png) |
 
----
+<p>
+  <img src="docs/screenshots/admin-mobile-list.png" alt="Admin inbox on a phone, dark theme" width="260">
+  <img src="docs/screenshots/admin-login.png" alt="Admin login with demo link" width="480">
+</p>
 
-## 🚀 Tech Stack
+## How it works
 
-### Backend
-- Node.js
-- Express.js
-- PostgreSQL (NeonDB)
-- Sequelize ORM
-- Groq API (LLama 3.3 70B)
-- dotenv
+1. **Customer chat** (`/#/chat`): a visitor asks a question. The API retrieves the best-matching knowledge base articles and asks the LLM to answer *only* from them. For anything else (a specific order, a request for a person) the assistant says so and the page offers a handoff form.
+2. **Handoff**: the chat transcript is filed as a normal message in the inbox, together with the customer's email.
+3. **Admin inbox** (`/`): triage with AI (category and priority), assign, search and filter, insert canned replies, generate an AI draft with its sources, edit it, and send. Delivery is by email (Resend), and failed deliveries can be retried. Every action is written to an audit log.
+4. **Demo** (`/#/demo`): the whole admin UI running on fake in-browser data, so it can be tried without credentials. Nothing is sent to a server.
 
-### Frontend
-- React
-- Fetch API
+The AI never sends an email on its own: a person approves every emailed reply.
 
-### AI Model
-- `openai/gpt-oss-120b` by default, configurable with `GROQ_MODEL` (via Groq SDK)
+## Tech stack
 
----
+- **API:** Node 24, Express 5, Sequelize 6, PostgreSQL (Neon in production), zod, helmet, express-rate-limit, pino, JWT auth, umzug migrations
+- **AI:** Groq (`openai/gpt-oss-120b` by default, `GROQ_MODEL` to change it), Postgres full-text search for retrieval
+- **Email:** Resend
+- **Admin and chat UI:** React 19 + Vite (plain CSS, light and dark themes, responsive)
+- **Quality:** vitest + supertest against real Postgres (server, about 96% line coverage), vitest + Testing Library (admin), ESLint, Prettier, GitHub Actions (tests, Docker builds, gitleaks, CodeQL, npm audit)
+- **Hosting (free tiers):** Neon (database), Render (API, Docker), Cloudflare (admin). See [DEPLOY.md](DEPLOY.md).
 
-## 📦 Features
+## Security notes
 
-### Admin Dashboard
-- View all customer messages
-- See message status (new / resolved)
-- Open message details
-- Write manual reply
-- Generate AI-powered reply
-- Save reply to database
+JWT sessions that expire after an hour and are revoked on logout, login lockout, strict request validation, separate rate limits on the public endpoints, CORS locked to the admin origin, prompt-injection hardening (customer text is delimited as untrusted data and AI output is validated), redacted structured logs, row locks so two admins cannot send the same reply twice, and secret scanning in CI.
 
-### Backend API
-- RESTful routes for messages
-- Database synchronization
-- AI reply generation endpoint
-- Error handling & validation
-
----
-
-## 🧠 AI Integration
-
-AI replies are generated using Groq’s SDK:
-
-```js
-import Groq from "groq-sdk";
-import dotenv from "dotenv";
-
-dotenv.config();
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-
-export async function generateReply(messageText) {
-  try {
-    const completion = await groq.chat.completions.create({
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful customer support assistant. Answer briefly and professionally."
-        },
-        {
-          role: "user",
-          content: messageText
-        }
-      ],
-      model: "openai/gpt-oss-120b"
-    });
-
-    return completion.choices[0]?.message?.content || "";
-  } catch (error) {
-    console.error("Groq error:", error);
-    throw new Error("AI generation failed");
-  }
-}
-```
-
----
-
-## 🗂 Project Structure
-
-```
-auto_customer_support/
-│
-├── server/
-│   ├── src/
-│   │   ├── routes/
-│   │   ├── models/
-│   │   ├── ai.js
-│   │   └── app.js
-│   ├── package.json
-│   └── .env
-│
-└── admin/
-    ├── src/
-    └── package.json
-```
+**The chat can quote knowledge base articles to anonymous visitors, so keep internal notes out of the knowledge base.**
 
 ---
 
@@ -125,6 +60,7 @@ Create `server/.env` (see `server/.env.example` for every option):
 ```
 DATABASE_URL=your_postgres_connection_string
 GROQ_API_KEY=your_groq_api_key
+# GROQ_MODEL=openai/gpt-oss-120b   (optional: set if Groq retires the default)
 JWT_SECRET=at_least_32_random_characters
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=choose_a_strong_password
@@ -177,6 +113,7 @@ All `/messages` routes except `POST /messages` require `Authorization: Bearer <t
 | `GET /health` | no | `{ok:true}`, or 503 when the database is unreachable |
 | `POST /auth/login` | no | Body `{username, password}` → `{token}` (valid 1h). 5 failures per IP + username lock that pair for 15 min (429) |
 | `POST /auth/logout` | yes | Revokes the presented token (204) |
+| `POST /chat` | no | Customer chat: body `{messages:[{role,content}]}` (max 12 turns, 1000 chars each, last one from the user) → `{reply, handoff, sources}`. Answers from the knowledge base; `handoff: true` means a human should take over. 12 requests/min per IP |
 | `POST /messages` | no | Customer submits `{customerEmail, text}` → `201 {id, status, statusToken}`; keep `statusToken` to check progress |
 | `GET /messages/status/:token` | no | Customer view: `{status, createdAt, repliedAt, reply}` (reply only once resolved). Rate limited, nothing else is exposed |
 | `GET /messages?q=&status=&category=&priority=&assignedTo=&unassigned=true&page=&limit=` | yes | `{data, page, limit, total}`, newest first. `q` searches email, message and reply (case-insensitive, literal); `limit` max 100 |
@@ -193,42 +130,6 @@ All `/messages` routes except `POST /messages` require `Authorization: Bearer <t
 | `POST /messages/:id/resend` | yes | Retries email delivery when `deliveryStatus` is `failed` (otherwise 409) |
 
 ---
-
-## 🎯 Learning Outcomes
-
-This project demonstrates:
-
-- Designing REST APIs
-- Database schema modeling
-- ORM usage with Sequelize
-- Integrating external AI APIs
-- Handling asynchronous operations
-- Building a full-stack React + Node application
-- Managing environment variables securely
-
----
-
-## 📈 Future Improvements
-
-- Add authentication (admin login)
-- Add pagination
-- Add message search
-- Add AI confidence score
-- Add logging & monitoring
-- Deploy to cloud (Render / Railway / Vercel)
-
----
-
-## 🧑‍💻 Author
-
-Built as a portfolio project to demonstrate backend, database, and AI integration skills.
-
----
-
-## 📜 License
-
-MIT License
-
 
 ---
 
