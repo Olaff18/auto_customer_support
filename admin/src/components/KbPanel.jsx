@@ -4,7 +4,7 @@ import client from "../api/client";
 const EMPTY = { id: null, title: "", body: "" };
 
 // Knowledge base editor. AI reply drafts are grounded in these articles.
-export default function KbPanel({ onBack, onUnauthorized }) {
+export default function KbPanel({ onUnauthorized }) {
   const [articles, setArticles] = useState([]);
   const [q, setQ] = useState("");
   const [form, setForm] = useState(EMPTY);
@@ -68,9 +68,6 @@ export default function KbPanel({ onBack, onUnauthorized }) {
 
   return (
     <div className="content narrow">
-      <button onClick={onBack} className="btn-sm">
-        Back to inbox
-      </button>
       <h2>Knowledge base</h2>
       <p className="preview">
         AI reply drafts only state policies found in these articles. Keep them short and current.

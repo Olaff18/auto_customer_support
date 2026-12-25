@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from "react";
 import client from "../api/client";
+import { useToast } from "../lib/toast-context";
+import { timeAgo } from "../lib/time";
 
 const CATEGORIES = ["billing", "shipping", "product", "account", "technical", "other"];
 const PRIORITIES = ["low", "normal", "high", "urgent"];
 
-export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
+export default function ReplyPanel({ message, onUpdated, onUnauthorized, onBack }) {
+  const notify = useToast();
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -42,8 +45,9 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
 
   if (!message)
     return (
-      <div className="content">
+      <div className="content empty-state">
         <p>Select a message from the left.</p>
+        <p className="preview">Pick a conversation to read it, draft an AI reply and send it.</p>
       </div>
     );
 
@@ -80,6 +84,10 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
         const res = await client.post(`/messages/${message.id}/reply`, { reply });
         setReply("");
         onUpdated(res.data);
+        notify(
+          res.data.deliveryStatus === "failed" ? "Reply saved, email failed" : "Reply sent",
+          res.data.deliveryStatus === "failed" ? "error" : "success",
+        );
       },
       "Failed to send reply.",
     );
@@ -90,6 +98,10 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
       async () => {
         const res = await client.post(`/messages/${message.id}/resend`);
         onUpdated(res.data);
+        notify(
+          res.data.deliveryStatus === "sent" ? "Email sent" : "Email failed again",
+          res.data.deliveryStatus === "sent" ? "success" : "error",
+        );
       },
       "Failed to resend email.",
     );
@@ -97,7 +109,10 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
   const triage = () =>
     run(
       "triage",
-      async () => onUpdated((await client.post(`/messages/${message.id}/triage`)).data),
+      async () => {
+        onUpdated((await client.post(`/messages/${message.id}/triage`)).data);
+        notify("Category and priority suggested");
+      },
       "Failed to triage message.",
     );
 
@@ -112,14 +127,36 @@ export default function ReplyPanel({ message, onUpdated, onUnauthorized }) {
   const assign = (value) =>
     run(
       "assign",
-      async () =>
-        onUpdated((await client.patch(`/messages/${message.id}`, { assignedTo: value })).data),
+      async () => {
+        onUpdated((await client.patch(`/messages/${message.id}`, { assignedTo: value })).data);
+        notify(value ? `Assigned to ${value}` : "Unassigned");
+      },
       "Failed to assign message.",
     );
 
   return (
     <div className="content">
-      <h2>Message from {message.customerEmail}</h2>
+      {onBack && (
+        <button className="back-btn btn-sm" onClick={onBack}>
+          ← Inbox
+        </button>
+      )}
+      <div className="detail-head">
+        <h2>{message.customerEmail}</h2>
+        <div className="badges">
+          <span className={`status ${message.status}`}>{message.status}</span>
+          {message.priority && (
+            <span className={`status prio-${message.priority}`}>{message.priority}</span>
+          )}
+          {message.category && <span className="status tag-category">{message.category}</span>}
+          {message.createdAt && (
+            <span className="preview" title={new Date(message.createdAt).toLocaleString()}>
+              received {timeAgo(message.createdAt)}
+            </span>
+          )}
+        </div>
+      </div>
+      <h3>Customer message</h3>
       <p className="full-message">{message.text}</p>
       <div className="row">
         <select
