@@ -62,8 +62,8 @@ export default function CannedPanel({ onBack, onUnauthorized }) {
   };
 
   return (
-    <div className="content" style={{ maxWidth: 800 }}>
-      <button onClick={onBack} style={{ marginTop: 0 }}>
+    <div className="content narrow">
+      <button onClick={onBack} className="btn-sm">
         Back to inbox
       </button>
       <h2>Canned replies</h2>
@@ -80,7 +80,7 @@ export default function CannedPanel({ onBack, onUnauthorized }) {
           value={form.title}
           maxLength={100}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
-          style={{ width: "100%", boxSizing: "border-box", padding: 6 }}
+          className="field-full"
         />
         <textarea
           aria-label="Body"
@@ -89,11 +89,15 @@ export default function CannedPanel({ onBack, onUnauthorized }) {
           maxLength={5000}
           onChange={(e) => setForm({ ...form, body: e.target.value })}
         />
-        <button type="submit" disabled={busy || !form.title.trim() || !form.body.trim()}>
+        <button
+          type="submit"
+          className="btn-primary"
+          disabled={busy || !form.title.trim() || !form.body.trim()}
+        >
           {busy ? "Saving..." : form.id ? "Save changes" : "Add canned reply"}
         </button>
         {form.id && (
-          <button type="button" onClick={() => setForm(EMPTY)} style={{ marginLeft: 8 }}>
+          <button type="button" onClick={() => setForm(EMPTY)}>
             Cancel
           </button>
         )}
@@ -106,14 +110,11 @@ export default function CannedPanel({ onBack, onUnauthorized }) {
           <p className="preview">{c.body.length > 200 ? `${c.body.slice(0, 200)}...` : c.body}</p>
           <button
             onClick={() => setForm({ id: c.id, title: c.title, body: c.body })}
-            style={{ marginTop: 0 }}
+            className="btn-sm"
           >
             Edit
           </button>
-          <button
-            onClick={() => remove(c)}
-            style={{ marginTop: 0, marginLeft: 8, background: "#c0392b" }}
-          >
+          <button onClick={() => remove(c)} className="btn-danger btn-sm">
             Delete
           </button>
         </div>

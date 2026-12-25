@@ -67,8 +67,8 @@ export default function KbPanel({ onBack, onUnauthorized }) {
   };
 
   return (
-    <div className="content" style={{ maxWidth: 800 }}>
-      <button onClick={onBack} style={{ marginTop: 0 }}>
+    <div className="content narrow">
+      <button onClick={onBack} className="btn-sm">
         Back to inbox
       </button>
       <h2>Knowledge base</h2>
@@ -89,7 +89,7 @@ export default function KbPanel({ onBack, onUnauthorized }) {
           value={form.title}
           maxLength={200}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
-          style={{ width: "100%", boxSizing: "border-box", padding: 6 }}
+          className="field-full"
         />
         <textarea
           aria-label="Body"
@@ -98,11 +98,15 @@ export default function KbPanel({ onBack, onUnauthorized }) {
           maxLength={10000}
           onChange={(e) => setForm({ ...form, body: e.target.value })}
         />
-        <button type="submit" disabled={busy || !form.title.trim() || !form.body.trim()}>
+        <button
+          type="submit"
+          className="btn-primary"
+          disabled={busy || !form.title.trim() || !form.body.trim()}
+        >
           {busy ? "Saving..." : form.id ? "Save changes" : "Add article"}
         </button>
         {form.id && (
-          <button type="button" onClick={() => setForm(EMPTY)} style={{ marginLeft: 8 }}>
+          <button type="button" onClick={() => setForm(EMPTY)}>
             Cancel
           </button>
         )}
@@ -122,7 +126,7 @@ export default function KbPanel({ onBack, onUnauthorized }) {
           value={q}
           maxLength={100}
           onChange={(e) => setQ(e.target.value)}
-          style={{ padding: 6 }}
+          className="field-full"
         />
       </form>
       {articles.length === 0 && <p>No articles.</p>}
@@ -132,14 +136,11 @@ export default function KbPanel({ onBack, onUnauthorized }) {
           <p className="preview">{a.body.length > 200 ? `${a.body.slice(0, 200)}...` : a.body}</p>
           <button
             onClick={() => setForm({ id: a.id, title: a.title, body: a.body })}
-            style={{ marginTop: 0 }}
+            className="btn-sm"
           >
             Edit
           </button>
-          <button
-            onClick={() => remove(a)}
-            style={{ marginTop: 0, marginLeft: 8, background: "#c0392b" }}
-          >
+          <button onClick={() => remove(a)} className="btn-danger btn-sm">
             Delete
           </button>
         </div>
