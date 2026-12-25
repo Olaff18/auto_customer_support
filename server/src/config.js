@@ -29,6 +29,8 @@ export const config = {
   dbSslRejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false",
   dbSslCa: process.env.DB_SSL_CA || undefined,
   groqApiKey: process.env.GROQ_API_KEY,
+  // Groq retires models from time to time; override without a code change if this one disappears.
+  groqModel: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
   jwtSecret: process.env.JWT_SECRET,
   adminUsername: process.env.ADMIN_USERNAME || "admin",
   adminPassword: process.env.ADMIN_PASSWORD,
